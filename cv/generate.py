@@ -102,24 +102,30 @@ def profile(home, research, research_lists, base):
     name = field(home, "profile-name")
     email = re.sub(r"\s*\[at\]\s*", "@", field(home, "email"))
     email = re.sub(r"\s*\[dot\]\s*", ".", email)
-    contacts = [link("mailto:" + email, tex(email), base), link(base, tex(urlsplit(base).netloc), base)]
+    contacts = [link("mailto:" + email, "Email", base)] if email else []
     orcid = research.xpath('//div[contains(@class,"research-profiles")]//a[contains(@href,"orcid.org/")]/@href')
     if orcid:
-        contacts.append(link(orcid[0], "ORCID " + tex(orcid[0].rstrip("/").split("/")[-1]), base))
+        contacts.append(link(orcid[0], "ORCID", base))
     arxiv = research.xpath('//div[contains(@class,"research-profiles")]//a[contains(@href,"arxiv.org/a/")]/@href')
     if arxiv:
         contacts.append(link(arxiv[0], "arXiv", base))
-    appointment = text(tagged(home, "appointment")).rstrip(".")
-    role = re.sub(r"^I am (currently )?(an? )?", "", appointment)
+    appointment = tagged(home, "appointment")
+    role = text(tagged(appointment, "role")) if appointment is not None else ""
     role = role[:1].upper() + role[1:]
-    subtitle = re.split(r"\s+at\s+|, ", role, maxsplit=1)[0]
-    result = [command("cvheading", tex(name), tex(subtitle), r"\dotsep ".join(contacts))]
+    result = [command("cvheading", tex(name), tex(role), r"\dotsep ".join(contacts))]
     interests = text(tagged(home, "interests")).rstrip(".")
     if interests:
         subject = re.sub(r"^My research interests (?:lie in|include) (?:the )?", "", interests)
         result.append(section("Research Interests", [tex(subject[:1].upper() + subject[1:]) + r".\par"]))
-    if role:
-        result.append(section("Academic Appointment", [tex(role) + r".\par"]))
+    if appointment is not None:
+        institution = text(tagged(appointment, "institution"))
+        mentor = text(tagged(appointment, "mentor"))
+        if not role or not institution:
+            raise ValueError("The employment entry requires a role and institution")
+        entry = command("cventry", tex(appointment.get("data-cv-period", "")),
+                        tex("Postdoc" if role.casefold() == "postdoctoral researcher" else role),
+                        tex(institution), tex("Mentor: " + mentor) if mentor else "")
+        result.append(section("Employment", [entry]))
     phd = tagged(home, "phd")
     if phd is None:
         raise ValueError("About Me is missing the data-cv=phd paragraph")
@@ -131,22 +137,22 @@ def profile(home, research, research_lists, base):
     for thesis in research_lists.get("theses", []):
         kind = field(thesis, "list-date").lower()
         if "phd" in kind:
-            degree, where, ref = "PhD", ", ".join(filter(None, [institution, year])), "Thesis"
+            degree, date, where = "PhD", year, institution
         elif "master" in kind:
-            degree, where, ref = "Master’s degree", thesis.get("data-cv-institution", ""), "Thesis slides"
+            degree, date, where = ("Master", thesis.get("data-cv-year", ""),
+                                   thesis.get("data-cv-institution", ""))
         else:
             continue
+        title = field(thesis, "list-header")
+        lines = [command("emph", tex(title))] if title else []
         details = by_class(thesis, "list-details")
-        info = [tex(where) + "."] if where else []
         if details:
             advisor = flat(" ".join(details[0].xpath("./text()")))
             if advisor:
-                prefix = "Advisers: " if " and " in advisor else "Adviser: "
-                info.append(command("detail", tex(re.sub(r"^Supervised by ", prefix, advisor))))
-            urls = details[0].xpath(".//a/@href")
-            if urls:
-                info.append(link(urls[0], "[" + ref + "]", base))
-        degrees.append(command("degree", tex(degree), " ".join(info)))
+                prefix = "Advisors: " if " and " in advisor else "Advisor: "
+                advisor = re.sub(r"^Supervised by ", prefix, advisor).rstrip(".")
+                lines.append(tex(advisor))
+        degrees.append(command("cventry", tex(date), tex(degree), tex(where), r"\par ".join(lines)))
     result.append(section("Education", degrees))
     return "\n".join(result)
 
@@ -168,6 +174,9 @@ def research_section(research, groups, base):
             content.append(command("emph", tex(text(journal))) + (" " + tex(citation) if citation else "") + ".")
         for a in status_links:
             if a is journal:
+                continue
+            host = urlsplit(a.get("href", "")).hostname or ""
+            if journal is not None and (host == "arxiv.org" or host.endswith(".arxiv.org")):
                 continue
             label = text(a)
             identifier = re.fullmatch(r"arXiv:(\d{2})\d{2}\.\d+(v\d+)?", label, re.I)
@@ -201,7 +210,9 @@ def teaching_section(page, groups, base):
         if not head:
             continue
         role = re.sub(r"^(.+) \(([^()]+)\)$", r"\1, \2", text(head[0]))
-        roles.append(command("textbf", tex(role)) + r"\par")
+        if roles:
+            roles.append(r"\teachingdivider")
+        roles.append(command("textbf", tex(role)) + r"\par\nobreak")
         cols = [text(cell) for cell in table.xpath("./thead/tr/th")]
         rows = table.xpath("./tbody/tr")
         if len(rows) == 1 and len(cols) == 2:
@@ -209,7 +220,7 @@ def teaching_section(page, groups, base):
             continue
         roles.append(r"{\setlength{\tabcolsep}{0pt}\begin{tabularx}{\linewidth}{@{}X" +
                      r"@{\hspace{1em}}l" * (len(cols) - 1) + r"@{}}")
-        roles.append(" & ".join(r"{\small " + tex(c) + "}" for c in cols) + r"\\\midrule")
+        roles.append(" & ".join(r"{\small\itshape " + tex(c) + "}" for c in cols) + r"\\\midrule[.3pt]")
         for tr in rows:
             cells = []
             for cell in tr.findall("./td"):
@@ -224,7 +235,7 @@ def teaching_section(page, groups, base):
             if len(cells) != len(cols):
                 raise ValueError("Teaching table columns do not match header")
             roles.append(" & ".join(cells) + r"\\")
-        roles.append(r"\end{tabularx}}\par\smallskip")
+        roles.append(r"\end{tabularx}}\par")
     service = [rich(x, base) + r"\par" for x in groups.get("academic service", [])]
     return section("Teaching", roles) + "\n" + section("Academic Service", service)
 

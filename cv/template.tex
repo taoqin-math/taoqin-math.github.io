@@ -27,6 +27,10 @@
   \nobreak\vspace{.10em}\hrule height .4pt\nobreak\vspace{.32em}}
 \newcommand{\dotsep}{\quad\textbar\quad}
 \newcommand{\detail}[1]{{\small #1}}
+\newcommand{\teachingdivider}{%
+  \par\addvspace{.4em}%
+  \hbox to \linewidth{\color{black!45}\leaders\hbox to 3pt{\hss\rule{.65pt}{.65pt}\hss}\hfill}%
+  \nobreak\vspace{.35em}}
 \newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
 
 % Hanging indents give long items and multiple-page lists natural line breaks.
@@ -38,7 +42,14 @@
 \newcommand{\paperentry}[1]{\cvbullet{#1}}
 \newcommand{\talk}[3]{\cvbullet{\textbf{#2}. \detail{#3}\enspace\mbox{\small(#1)}}}
 \newcommand{\rowentry}[2]{\cvbullet{#2\enspace\mbox{\small(#1)}}}
-\newcommand{\degree}[2]{\par\noindent\textbf{#1}\enspace #2\par\vspace{.15em}}
+% A shared date, role and institution grid for employment and education.
+\newcommand{\cventry}[4]{%
+  \par\noindent
+  \parbox[t]{4em}{\raggedright #1}%
+  \parbox[t]{5em}{\raggedright\bfseries #2}%
+  \parbox[t]{\dimexpr\linewidth-9em\relax}{\raggedright #3%
+    \if\relax\detokenize{#4}\relax\else\par{\small #4\par}\fi}%
+  \par\vspace{.67em}}
 
 \begin{document}
 %%PROFILE%%
