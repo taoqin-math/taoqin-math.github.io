@@ -165,7 +165,7 @@ def research_section(research, groups, base):
         status_links = [a for a in by_class(card, "paper-status") if a.tag == "a"]
         journal = next((a for a in status_links if a.get("data-cv-citation") or
                         urlsplit(a.get("href", "")).hostname in {"doi.org", "dx.doi.org"}), None)
-        content = [link(journal.get("href"), title, base) + "." if journal is not None else title + "."]
+        content = [title + "."]
         authors = field(card, "paper-authors")
         if authors:
             content.append(tex(authors.rstrip(".")) + ".")
@@ -175,12 +175,14 @@ def research_section(research, groups, base):
         for a in status_links:
             if a is journal:
                 continue
-            host = urlsplit(a.get("href", "")).hostname or ""
-            if journal is not None and (host == "arxiv.org" or host.endswith(".arxiv.org")):
-                continue
             label = text(a)
+            if journal is not None:
+                host = urlsplit(a.get("href", "")).hostname or ""
+                if host != "arxiv.org" and not host.endswith(".arxiv.org"):
+                    content.append(tex(label) + ".")
+                continue
             identifier = re.fullmatch(r"arXiv:(\d{2})\d{2}\.\d+(v\d+)?", label, re.I)
-            year = f" (20{identifier[1]})" if identifier and journal is None else ""
+            year = f" (20{identifier[1]})" if identifier else ""
             content.append(link(a.get("href"), tex(label), base) + year + ".")
         for badge in by_class(card, "paper-status"):
             if badge.tag == "span":
