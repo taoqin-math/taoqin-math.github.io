@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affine weight explorer | Tao Qin</title>
+<meta name="description" content="Explore weight diagrams, multiplicities, and δ-strings for integrable highest-weight modules in low-rank affine types.">
+<style>
+:root {color-scheme:light dark;--font-size-base:15px;--background:#fbfaf6;--foreground:#202d36;--muted-foreground:#52636c;--border:#d7dddc;--field:#fffefa;--primary:#173e49;--primary-foreground:#fff;--viz-series-1:#176a79;--viz-series-2:#a85919;--viz-series-3:#7247a3;--wash:#f0f2ed}
+@media(prefers-color-scheme:dark) {:root {--background:#151c20;--foreground:#e4e9e8;--muted-foreground:#a8b7b9;--border:#35454a;--field:#202b2f;--primary:#9cd5d5;--primary-foreground:#112325;--viz-series-1:#74ccd3;--viz-series-2:#f4ac68;--viz-series-3:#c4a3f0;--wash:#1c2629}}
+* {box-sizing:border-box}
+body {margin:0;background:var(--background);color:var(--foreground);font:15px/1.44 "Inter","DejaVu Sans",system-ui,sans-serif}
+main {max-width:1190px;margin:0 auto;padding:clamp(18px,4.3vw,60px)}
+h1,h2,h3,p {margin:0}
+h1,h2,.aw-weight-line {font-family:"STIX Two Text","Georgia","DejaVu Serif",serif;font-weight:500}
+h1 {font-size:clamp(30px,4.2vw,52px);line-height:1.15;letter-spacing:-.035em}
+h2 {font-size:clamp(23px,2.7vw,32px);line-height:1.2}
+h3,.form-label,legend {font-weight:500;font-size:13px}
+.aw-weight-line {font-size:20px}
+.aw-kind {font-size:13px;font-weight:650}
+.aw-research-link {display:inline-block;margin-bottom:.65rem;color:var(--primary);font-size:.9rem;text-underline-offset:.18em}
+.aw-header {border-bottom:1px solid var(--foreground);padding-bottom:14px}
+.aw-controls {padding-bottom:17px;border-bottom:1px solid var(--border)}
+.form-label {display:grid;gap:4px}
+button,input,select {font:inherit;color:inherit}
+.form-control,.form-select,.btn {font-family:inherit;font-size:14px;line-height:1.25;border:1px solid var(--border);background:var(--field);color:var(--foreground);border-radius:5px;padding:7px 9px;min-height:34px}
+.form-select {max-width:100%;padding-right:20px}
+.form-control:focus-visible,.form-select:focus-visible,.btn:focus-visible,summary:focus-visible {outline:2px solid var(--viz-series-1);outline-offset:2px}
+.btn {cursor:pointer;white-space:nowrap}
+.btn:hover:enabled,.form-select:hover {border-color:var(--muted-foreground)}
+.btn[aria-pressed=true] {background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.btn:disabled {opacity:.4;cursor:default}
+.form-check {display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}
+.form-check-input {accent-color:var(--primary);width:16px;height:16px}
+.form-range {accent-color:var(--primary)}
+.aw-inspector {border-left:1px solid var(--border);padding-left:clamp(14px,2.2vw,28px)}
+.aw-values {font-size:13px;font-variant-numeric:tabular-nums}
+.aw-values dt,.text-muted {color:var(--muted-foreground)}
+.text-small,.aw-legend {font-size:12px}
+.text-destructive {color:#bb432b}
+.aw-string .btn,.aw-moves .btn {min-height:31px;padding:4px 7px}
+.aw-diagram .aw-selectable {cursor:pointer}
+.aw-inspector [data-ui="moves-wrap"] {border-top:1px solid var(--border);padding-top:10px}
+.aw-inspector h3:not(:first-child) {margin-top:5px}
+.aw-window {background:var(--wash);border-radius:5px;padding:6px 8px}
+.aw-save {margin-top:14px}
+.aw-notes {border-top:1px solid var(--border);margin-top:24px;padding:13px 0 0;color:var(--muted-foreground);font-size:14px}
+.aw-notes summary {width:fit-content;cursor:pointer;color:var(--foreground)}
+.aw-notes p {max-width:90ch;margin-top:8px}
+.aw-notes a {color:var(--primary)}
+.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:750px) {.aw-inspector {border-left:0;border-top:1px solid var(--border);padding:14px 0 0}}
+@media(pointer:coarse) {.btn,.form-select,.form-control,.aw-string .btn,.aw-moves .btn {min-height:44px}.form-select,.form-control {font-size:16px}}
+@media(prefers-color-scheme:dark) {.text-destructive {color:#ffa58e}}
+#affine-weight-atlas {display:grid;gap:calc(var(--font-size-base) * 1.1);min-width:0}
+#affine-weight-atlas [hidden] {display:none!important}
+#affine-weight-atlas .aw-header {padding-inline-end:6rem}
+#affine-weight-atlas .aw-controls {display:flex;align-items:end;flex-wrap:wrap;gap:calc(var(--font-size-base) * .85) calc(var(--font-size-base)*1.25)}
+#affine-weight-atlas .aw-coeffs {border:0;padding:0;margin:0;min-width:0}
+#affine-weight-atlas .aw-coeffs legend {padding:0;margin-bottom:.25em}
+#affine-weight-atlas .aw-inputs, #affine-weight-atlas .aw-stepper, #affine-weight-atlas .aw-panfields {display:flex;align-items:end;gap:.35em}
+#affine-weight-atlas .aw-inputs label {display:flex;align-items:center;gap:.3em}
+#affine-weight-atlas .aw-inputs input {width:3.4em;min-width:0}
+#affine-weight-atlas .aw-grade {display:grid;gap:.25em}
+#affine-weight-atlas .aw-stepper {align-items:center}
+#affine-weight-atlas .aw-stepper input {width:4em;min-width:0}
+#affine-weight-atlas .aw-main {display:grid;grid-template-columns:minmax(0,2.2fr) minmax(220px,1fr);gap:calc(var(--font-size-base)*1.6);align-items:start}
+#affine-weight-atlas .aw-plot-section, #affine-weight-atlas .aw-inspector {min-width:0;display:grid;gap:calc(var(--font-size-base)*.65)}
+#affine-weight-atlas .aw-plot-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5em}
+#affine-weight-atlas .aw-plot-head .form-check {white-space:nowrap}
+#affine-weight-atlas .aw-view {width:100%;min-width:0}
+#affine-weight-atlas .aw-diagram {display:block;width:100%;overflow:hidden;touch-action:manipulation}
+#affine-weight-atlas .aw-diagram[data-orbit] {touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#affine-weight-atlas .aw-diagram[data-dragging] {cursor:grabbing}
+#affine-weight-atlas .aw-camera {display:flex;gap:.55em 1.15em;align-items:center;flex-wrap:wrap}
+#affine-weight-atlas .aw-camera .form-label {display:grid;grid-template-columns:minmax(0,1fr);min-width:7.2em;flex:1 1 7.4em;gap:.18em}
+#affine-weight-atlas .aw-camera .form-range {width:100%}
+#affine-weight-atlas .aw-camera output {font-variant-numeric:tabular-nums}
+#affine-weight-atlas .aw-diagram text {font:12px system-ui,sans-serif;fill:var(--foreground)}
+#affine-weight-atlas .aw-diagram .aw-value-label {paint-order:stroke;stroke:var(--background);stroke-width:3.5px;stroke-linejoin:round}
+#affine-weight-atlas .aw-diagram .aw-guide {stroke:var(--border);stroke-width:1;fill:none}
+#affine-weight-atlas .aw-diagram .aw-outline {stroke:var(--muted-foreground);stroke-width:1.5;fill:none}
+#affine-weight-atlas .aw-diagram .aw-track {stroke:var(--viz-series-1);stroke-width:1.2;stroke-dasharray:4 4;fill:none}
+#affine-weight-atlas .aw-diagram .aw-selection {stroke:var(--foreground);stroke-width:1.4;fill:none}
+#affine-weight-atlas .aw-legend, #affine-weight-atlas .aw-moves, #affine-weight-atlas .aw-string {display:flex;gap:.35em .85em;flex-wrap:wrap;align-items:center}
+#affine-weight-atlas .aw-legend span {display:inline-flex;align-items:center;gap:.35em}
+#affine-weight-atlas .aw-symbol {font-weight:500}
+#affine-weight-atlas .aw-vertex {color:var(--viz-series-1)}
+#affine-weight-atlas .aw-face {color:var(--viz-series-2)}
+#affine-weight-atlas .aw-fractional {color:var(--viz-series-3)}
+#affine-weight-atlas .aw-deep {color:var(--muted-foreground)}
+#affine-weight-atlas .aw-window, #affine-weight-atlas .aw-panfields {display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+#affine-weight-atlas .aw-panfields label {display:flex;gap:.4em;align-items:center}
+#affine-weight-atlas .aw-panfields input {width:5em;min-width:0}
+#affine-weight-atlas .aw-kind {margin-top:.25em}
+#affine-weight-atlas .aw-formula, #affine-weight-atlas .aw-weight-line {overflow-wrap:anywhere}
+#affine-weight-atlas .aw-values {display:grid;grid-template-columns:minmax(85px,1fr) minmax(0,1.15fr);gap:.32em .8em;margin:.8em 0 0}
+#affine-weight-atlas .aw-values dt, #affine-weight-atlas .aw-values dd {margin:0}
+#affine-weight-atlas .aw-values dd {text-align:right;overflow-wrap:anywhere;max-width:18em}
+#affine-weight-atlas .aw-pick, #affine-weight-atlas .aw-pick select {width:100%;min-width:0;max-width:100%}
+#affine-weight-atlas [data-ui="moves-wrap"] {display:grid;gap:.5em}
+#affine-weight-atlas .aw-moves {gap:.45em}
+#affine-weight-atlas .aw-move-pair {display:inline-flex;align-items:center;gap:.15em}
+#affine-weight-atlas .aw-string {gap:.3em}
+#affine-weight-atlas .aw-plot-caption, #affine-weight-atlas [data-ui="scope"], #affine-weight-atlas [data-ui="window-status"] {overflow-wrap:anywhere}
+@media(max-width:750px) {
+  #affine-weight-atlas .aw-main {grid-template-columns:minmax(0,1fr)}
+  #affine-weight-atlas .aw-values {grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+  #affine-weight-atlas .aw-values dd {max-width:none}
+}
+@media(max-width:420px) {
+  #affine-weight-atlas .aw-controls {column-gap:.7em}
+  #affine-weight-atlas .aw-plot-head {align-items:start}
+}
+
+.aw-overlays,.aw-angle-buttons {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.aw-overlays {gap:.75rem}
+.aw-slice-summary {border-top:1px solid var(--border);padding-top:.6rem;margin-top:.7rem;color:var(--muted-foreground)}
+.aw-root-data {margin-top:1.3rem;border-top:1px solid var(--border);padding-top:.8rem}
+.aw-root-data summary {width:fit-content;cursor:pointer}
+.aw-root-grid {display:flex;flex-wrap:wrap;gap:1.1rem 2.1rem;align-items:center;margin-top:.8rem;font-size:13px}
+.aw-root-grid table {border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:.25rem}
+.aw-root-grid th,.aw-root-grid td {padding:.1rem .42rem;text-align:right}
+.aw-root-grid th {color:var(--muted-foreground);font-weight:500}
+.aw-root-grid td {border-left:1px solid var(--border)}
+.aw-root-grid p {margin-top:.25rem;color:var(--muted-foreground)}
+.aw-slice-summary:empty {display:none}
+#affine-weight-atlas .aw-diagram .aw-double {stroke:var(--foreground);stroke-width:1.15;fill:none}
+#affine-weight-atlas .aw-diagram .aw-active {stroke:var(--foreground);stroke-width:1.55;fill:none}
+@media(max-width:420px) {#affine-weight-atlas .aw-header {padding-inline-end:0}}
+</style>
+</head>
+<body><main>
+<noscript>Open this file in a browser with JavaScript enabled to draw the weight diagram.</noscript>
+<div id="affine-weight-atlas">
+  <header class="aw-header">
+    <a class="aw-research-link" href="../research.html#research-tools">Tao Qin · Research</a>
+    <h1>Affine weight explorer</h1>
+  </header>
+  <div class="aw-controls">
+    <label class="form-label aw-type">Affine type
+      <select class="form-select" data-ui="type">
+        <optgroup label="Finite rank two · 3D and slices">
+          <option value="C2" selected>C₂⁽¹⁾ · affine sp₄</option>
+          <option value="A2">A₂⁽¹⁾ · affine sl₃</option>
+          <option value="G2">G₂⁽¹⁾ · affine G₂</option>
+          <option value="B2">B₂⁽¹⁾ · affine so₅</option>
+          <option value="T3">A₃⁽²⁾ · twisted</option>
+          <option value="T4">A₄⁽²⁾ · twisted</option>
+          <option value="TD4">D₄⁽³⁾ · triality</option>
+          <option value="TD3">D₃⁽²⁾ · twisted</option>
+        </optgroup>
+        <optgroup label="Finite rank one · planar">
+          <option value="A1">A₁⁽¹⁾ · affine sl₂</option>
+          <option value="T2">A₂⁽²⁾ · twisted</option>
+        </optgroup>
+      </select>
+    </label>
+    <fieldset class="aw-coeffs"><legend>Highest weight coefficients</legend>
+      <div class="aw-inputs">
+        <label class="form-label"><span>Λ₀</span><input class="form-control" data-ui="a0" aria-label="Coefficient of Lambda 0" type="text" inputmode="numeric" value="1"></label>
+        <label class="form-label"><span>Λ₁</span><input class="form-control" data-ui="a1" aria-label="Coefficient of Lambda 1" type="text" inputmode="numeric" value="0"></label>
+        <label class="form-label" data-ui="a2wrap"><span>Λ₂</span><input class="form-control" data-ui="a2" aria-label="Coefficient of Lambda 2" type="text" inputmode="numeric" value="0"></label>
+      </div>
+    </fieldset>
+    <div class="aw-grade"><label class="form-label" for="aw-d" data-ui="grade-label">Last grade</label>
+      <div class="aw-stepper"><button class="btn" data-ui="prev" type="button" aria-label="Previous grade">−</button>
+        <input class="form-control" data-ui="grade" id="aw-d" type="text" inputmode="numeric" value="2">
+        <button class="btn" data-ui="next" type="button" aria-label="Next grade">+</button></div>
+    </div>
+    <label class="form-label" data-ui="coord-wrap" hidden>Coordinates
+      <select class="form-select" data-ui="coords">
+        <option value="finite">Finite weight × grade</option><option value="content">Simple-root content</option>
+      </select>
+    </label>
+    <label class="form-label" data-ui="space-wrap">View
+      <select class="form-select" data-ui="space-view" aria-label="Weight diagram view">
+        <option value="stack">3D weight diagram</option><option value="slice">Single grade</option>
+      </select>
+    </label>
+  </div>
+  <div data-ui="error" class="text-destructive" role="alert" hidden></div>
+  <div class="aw-main">
+    <section class="aw-plot-section" aria-label="Weight diagram">
+      <div class="aw-plot-head">
+        <div><h2 class="aw-formula" data-ui="module">L(Λ₀)</h2><div class="text-small text-muted" data-ui="scope"></div></div>
+        <div class="aw-overlays">
+          <label class="form-check"><input class="form-check-input" type="checkbox" data-ui="labels"><span class="form-check-label" data-ui="label-name">String multiplicities</span></label>
+          <label class="form-check"><input class="form-check-input" type="checkbox" data-ui="twos"><span>Ring multiplicity 2</span></label>
+        </div>
+      </div>
+      <div data-ui="view" class="aw-view"><svg class="aw-diagram" data-ui="svg" role="img" aria-label="Affine weight diagram"></svg></div>
+      <div class="aw-camera" data-ui="camera" role="group" aria-label="3D rotation">
+        <label class="form-label"><span>Azimuth <output data-ui="yaw-value" for="aw-yaw">18°</output></span>
+          <input class="form-range" id="aw-yaw" data-ui="yaw" type="range" aria-label="Azimuth" min="0" max="360" value="18"></label>
+        <label class="form-label"><span>Tilt <output data-ui="tilt-value" for="aw-tilt">19°</output></span>
+          <input class="form-range" id="aw-tilt" data-ui="tilt" type="range" aria-label="Tilt" min="-90" max="90" value="19"></label>
+        <label class="form-check"><input class="form-check-input" type="checkbox" data-ui="all-strings" checked><span class="form-check-label">All δ-strings</span></label>
+        <div class="aw-angle-buttons" role="group" aria-label="Camera presets">
+          <button class="btn" data-ui="side-angle" type="button">Side</button>
+          <button class="btn" data-ui="top-angle" type="button">Top</button>
+          <button class="btn" data-ui="reset-angle" type="button">Oblique</button>
+        </div>
+      </div>
+      <div class="aw-legend text-small" aria-label="Weight classes">
+        <span><b class="aw-symbol aw-vertex">◆</b> Extremal</span>
+        <span><b class="aw-symbol aw-face">○</b> Maximal on a face</span>
+        <span data-ui="fractional-key" hidden><b class="aw-symbol aw-fractional">△</b> Interior maximal</span>
+        <span><b class="aw-symbol aw-deep">●</b> Positive δ-depth</span>
+      </div>
+      <div class="aw-plot-caption text-small text-muted" data-ui="caption"></div>
+      <div class="aw-window" data-ui="window" hidden>
+        <span class="text-small" data-ui="window-status"></span>
+        <div class="aw-panfields">
+          <label class="form-label">Centre p<input type="text" class="form-control" inputmode="text" data-ui="pan0" value="0"></label>
+          <label class="form-label" data-ui="pan1wrap">Centre q<input type="text" class="form-control" inputmode="text" data-ui="pan1" value="0"></label>
+        </div>
+      </div>
+      <div data-ui="ring-note" class="text-small text-muted" hidden></div>
+      <div data-ui="label-note" class="text-small text-muted" hidden></div>
+    </section>
+    <section class="aw-inspector" aria-label="Selected weight">
+      <h2>Selected weight</h2>
+      <label class="form-label aw-pick"><span class="sr-only">Select a plotted weight</span><select class="form-select" data-ui="pick" aria-label="Select a plotted weight"></select></label>
+      <div data-ui="detail" aria-live="polite">
+        <div class="aw-weight-line" data-ui="expression"></div><div class="aw-kind" data-ui="kind"></div>
+        <dl class="aw-values" data-ui="values"></dl>
+        <p class="aw-slice-summary text-small" data-ui="slice-summary"></p>
+      </div>
+      <div data-ui="moves-wrap"><h3>Move along a simple root</h3><div class="aw-moves" data-ui="moves"></div>
+        <h3>Grades on this δ-string</h3><div class="aw-string" data-ui="string"></div></div>
+    </section>
+  </div>
+</div>
+<details class="aw-root-data">
+  <summary>Root data and node numbering</summary>
+  <div class="aw-root-grid"><div><h3>Affine Cartan matrix</h3><table id="aw-cartan" aria-label="Affine Cartan matrix, rows are coroots"></table></div><div><div id="aw-root-lines"></div><p id="aw-root-remark"></p></div></div>
+</details>
+<div class="aw-save"><button id="aw-save-svg" type="button" class="btn">Save diagram as SVG</button></div>
+<details class="aw-notes">
+  <summary>Conventions and calculation</summary>
+  <p>The diagram shows the weights of the complex integrable highest-weight module L(Λ). Enter Λ in fundamental weights. The highest weight has relative grade zero. Adding a multiple of δ to Λ translates the entire diagram and preserves these coordinates. At level zero the module consists of its highest weight alone.</p>
+  <p>Throughout, grade means the coefficient n₀ in Λ − μ = Σ nᵢαᵢ. Write δ = Σ aᵢαᵢ and pⱼ = aⱼn₀/a₀ − nⱼ for the displayed finite root coordinates. Thus μ = Λ + Σ pⱼαⱼ − (n₀/a₀)δ. Node numbering, marks and comarks are listed under Root data. With our short node 0 in A₂⁽²⁾ and A₄⁽²⁾, n₀ advances by two along each δ-string. The ruler measures vertical distance in units of δ. The grade controls, weight list and string buttons use n₀.</p>
+  <p>The finite simple-root lengths and angles come from the symmetrized Cartan matrix. A rank-two stack shows up to six consecutive grades. Rank-one diagrams show up to thirteen. Switch to Single grade for a face-on finite weight diagram. If the finite window is cropped, its editable centre uses finite root coordinates, allowing halves where applicable. A simple-root button is enabled exactly when the neighbouring weight occurs, including beyond the current window.</p>
+  <p>At positive level move μ to its affine-dominant representative η. The weight occurs precisely when Λ − η has nonnegative integral simple-root coefficients bᵢ. Its upward distance to the affine weight hull in δ units is minᵢ(bᵢ/aᵢ), whose floor is its δ-depth. The extremal weights have η = Λ. A maximal weight may also lie on a face or strictly inside the hull. Defect is ((Λ,Λ) − (μ,μ))/2, with the minimal positive integral Cartan symmetrizer.</p>
+  <p>Weight multiplicities are obtained by formal division in the Weyl–Kac character formula. Both numerator and denominator are signed Weyl-orbit sums, so the same calculation includes the twisted types. All coefficient and support calculations use integers. The computation limit applies to multiplicities and slice dimensions. Each point has exact support and classification even when its multiplicity is unavailable.</p>
+  <p>Horizontal outlines enclose complete grade slices, and the lattice on the selected plane joins nearest sites. In 3D the dashed vertical line follows the selected δ-string. The four corner marks indicate the selected weight. Turn on “Ring multiplicity 2” for an additional ring around any weight of known multiplicity two. Slice dimensions sum the weight multiplicities.</p>
+  <p>Drag to rotate. Side shows grades edge on. Top looks down the δ-strings, where weights with the same finite part project to the same point. Use the weight list to select an obscured point. An exported SVG retains the angle and overlays.</p>
+  <p>For the root data and character formula see V. Kac, <a href="https://doi.org/10.1017/CBO9780511626234" target="_blank" rel="noopener noreferrer"><i>Infinite-Dimensional Lie Algebras</i></a>, third edition, Tables Aff 1–3, Chapters 6 and 10 and Proposition 11.3(a). The support criterion appears in B. Webster, <a href="https://arxiv.org/abs/2301.01613" target="_blank" rel="noopener noreferrer"><i>RoCK blocks for affine categorical representations</i></a>, Lemma 3.6, and the convex-hull identity in G. Dhillon and A. Khare, <a href="https://doi.org/10.1016/j.aim.2017.08.005" target="_blank" rel="noopener noreferrer"><i>Faces of highest weight modules and the universal Weyl polyhedron</i></a>, Proposition 3.17. The short-node-0 numbering in twisted even A is also tabulated by N. Bartlett and S. O. Warnaar, <a href="https://people.smp.uq.edu.au/OleWarnaar/pubs/BW.pdf" target="_blank" rel="noopener noreferrer"><i>Hall–Littlewood polynomials and characters of affine Lie algebras</i></a>, Figure 2.1.</p>
+</details>
+</main>
+<script>
+(() => {
+function replaceContents(element,...children){
+  if(typeof element.replaceChildren==="function"){element.replaceChildren(...children);return;}
+  element.textContent="";element.append(...children);
+}
+const WeightMath = (() => {
+  "use strict";
+  const sum = xs => xs.reduce((a,b)=>a+b,0n);
+  const min = (a,b)=>a<b?a:b, max=(a,b)=>a>b?a:b;
+  const abs = n=>n<0n?-n:n;
+  const mod = (a,b)=>(a%b+b)%b;
+  const floorDiv=(a,b)=>(a-mod(a,b))/b, ceilDiv=(a,b)=>-floorDiv(-a,b);
+  const key=xs=>xs.join(","), zero=xs=>xs.every(x=>x===0n);
+  const equal=(a,b)=>a.length===b.length && a.every((v,i)=>v===b[i]);
+  function gcd(a,b){while(b){[a,b]=[b,a%b];}return abs(a);}
+  const lcm=(a,b)=>a/gcd(a,b)*b;
+  const inner=(a,b)=>sum(a.map((x,i)=>x*b[i]));
+  const description={vertex:"Extremal",face:"Maximal on a face",fractional:"Interior maximal",deep:"Positive δ-depth"};
+
+  // Rows are coroots. The two labelled coincidences permute finite nodes 1 and 2.
+  function datum(name,finite,A,marks,comarks,remark="") {
+    const rank=A.length-1, full=marks.map(BigInt), dual=comarks.map(BigInt);
+    const B=A.map(row=>row.map(BigInt)), denom=full.reduce(lcm);
+    let sym=dual.map((v,i)=>v*(denom/full[i]));
+    const divisor=sym.reduce(gcd);sym=sym.map(v=>v/divisor);
+    const a0=full[0], a=full.slice(1);
+    // The W_fin orbit of the finite part of -a₀α₀ generates axial translations.
+    const orbit=[a], seen=new Set([key(a)]), axis=a.map(()=>0n);
+    for(let n=0;n<orbit.length;n++){
+      for(let j=0;j<rank;j++){
+        const step=inner(B[j+1].slice(1),orbit[n]);
+        if(!step)continue;
+        axis[j]=gcd(axis[j],abs(step));
+        const v=orbit[n].slice();v[j]-=step;
+        if(!seen.has(key(v))){seen.add(key(v));orbit.push(v);}
+      }
+    }
+    // Normalize the shortest finite simple root to have drawing length one.
+    const b1=Math.sqrt(Number(sym[1])/Number(rank===2?min(sym[1],sym[2]):sym[1]));
+    const bx=rank===2?b1*A[1][2]/2:0;
+    const by=rank===2?Math.sqrt(b1*b1*Number(sym[2])/Number(sym[1])-bx*bx):0;
+    const project=(p,q)=>[b1*p+bx*q,by*q];
+    // Join nearest lattice sites in the finite plane (positive shortest-root directions).
+    const neighbours=[];
+    if(rank===2)for(let p=0;p<=3;p++)for(let q=-3;q<=3;q++){
+      if(p===0&&q<=0)continue;
+      const [x,y]=project(p,q);
+      if(Math.abs(x*x+y*y-1)<1e-8)neighbours.push([a0*BigInt(p),a0*BigInt(q)]);
+    }
+    return {name,finite,rank,A,B,full,marks:a,comarks:dual,sym,a0,axis,project,neighbours,remark};
+  }
+  const types={
+    A1:datum("A₁⁽¹⁾","A₁",[[2,-2],[-2,2]],[1,1],[1,1]),
+    T2:datum("A₂⁽²⁾","A₁",[[2,-4],[-1,2]],[2,1],[1,2],"Node 0 is short. One δ spans two grades."),
+    A2:datum("A₂⁽¹⁾","A₂",[[2,-1,-1],[-1,2,-1],[-1,-1,2]],[1,1,1],[1,1,1]),
+    C2:datum("C₂⁽¹⁾","C₂",[[2,-1,0],[-2,2,-2],[0,-1,2]],[1,2,1],[1,1,1],"The B₂⁽¹⁾ labelling exchanges nodes 1 and 2."),
+    B2:datum("B₂⁽¹⁾","B₂",[[2,0,-1],[0,2,-1],[-2,-2,2]],[1,1,2],[1,1,1],"The C₂⁽¹⁾ labelling exchanges nodes 1 and 2."),
+    G2:datum("G₂⁽¹⁾","G₂",[[2,0,-1],[0,2,-3],[-1,-1,2]],[1,3,2],[1,1,2],"Finite node 1 is short and node 2 is long."),
+    T3:datum("A₃⁽²⁾","C₂",[[2,0,-2],[0,2,-2],[-1,-1,2]],[1,1,1],[1,1,2],"The D₃⁽²⁾ labelling exchanges nodes 1 and 2."),
+    TD3:datum("D₃⁽²⁾","B₂",[[2,-2,0],[-1,2,-1],[0,-2,2]],[1,1,1],[1,2,1],"The A₃⁽²⁾ labelling exchanges nodes 1 and 2."),
+    T4:datum("A₄⁽²⁾","C₂",[[2,-2,0],[-1,2,-2],[0,-1,2]],[2,2,1],[1,2,2],"Node 0 is short. One δ spans two grades."),
+    TD4:datum("D₄⁽³⁾","G₂",[[2,-1,0],[-1,2,-3],[0,-1,2]],[1,2,1],[1,2,3],"In this triality labelling finite node 1 is short and node 2 is long.")
+  };
+
+  class Model {
+    constructor(type,highest){
+      this.type=type;this.data=types[type];this.a=highest.map(BigInt);
+      if(this.a.length!==this.data.rank+1 || this.a.some(x=>x<0n))
+        throw new RangeError("Enter one nonnegative coefficient per affine node.");
+      this.level=inner(this.a,this.data.comarks);
+      this.K=sum(this.a.map((v,i)=>v*this.data.full[i]*this.data.sym[i]));
+      this.L=this.data.marks.reduce(lcm);this.den=this.L*this.data.a0;
+      this.columns=new Map();this.table=null;this.boundsCache=new Map();
+    }
+    // p is stored in units of 1/a₀ of a finite simple root. d is integral n₀.
+    labels(p){
+      const {B,a0}=this.data;
+      return this.a.map((v,i)=>v+inner(B[i].slice(1),p)/a0);
+    }
+    content(p,d){
+      return [d,...p.map((v,i)=>(this.data.marks[i]*d-v)/this.data.a0)];
+    }
+    defect(w){
+      const h=this.labels(w.p);
+      return sum(w.n.map((v,i)=>v*this.data.sym[i]*(this.a[i]+h[i])))/2n;
+    }
+    column(p){
+      const id=key(p);
+      if(this.columns.has(id))return this.columns.get(id);
+      if(this.columns.size>20000)this.columns.clear();
+      if(!this.level)return zero(p)?{finite:p,grade:0n,roof:0n,top:0n}:null;
+      const {a0,marks,axis,B,sym,comarks}=this.data;
+      let residue=0n;
+      while(residue<a0 && marks.some((m,j)=>mod(m*residue-p[j],a0)!==0n))residue++;
+      if(residue===a0){this.columns.set(id,null);return null;}
+      // Reduce by integral affine Weyl translations before entering the alcove.
+      // In scaled coordinates s₀s_theta translates by level*marks/comarks[0].
+      const finite=p.map((v,i)=>{
+        const period=this.level*axis[i]/comarks[0];
+        return v-period*floorDiv(2n*v+period,2n*period);
+      });
+      while(true){
+        const h=this.labels(finite),i=h.findIndex(v=>v<0n);
+        if(i<0)break;
+        if(i===0)for(let j=0;j<p.length;j++)finite[j]+=h[0]*marks[j];
+        else finite[i-1]-=a0*h[i];
+      }
+      // Norm invariance determines the grade change of this Weyl operation.
+      const shift=finite.map((x,i)=>x-p[i]),both=finite.map((x,i)=>x+p[i]);
+      const grade=sum(shift.map((x,i)=>x*sym[i+1]*(2n*a0*this.a[i+1]+inner(B[i+1].slice(1),both))))/(2n*a0*this.K);
+      const needed=finite.reduce((n,x,i)=>max(n,x*(this.L/marks[i])),0n);
+      const roof=needed-grade*this.L;
+      const top=residue+a0*ceilDiv(roof-this.L*residue,this.den);
+      const c={finite,grade,roof,top};
+      this.columns.set(id,c);return c;
+    }
+    at(p,d){
+      const c=this.column(p),a0=this.data.a0;
+      if(!c||d<c.top||(d-c.top)%a0||(!this.level&&d!==0n))return null;
+      const dom=this.content(c.finite,d+c.grade),depth=(d-c.top)/a0;
+      const clearance=d*this.L-c.roof;
+      const kind=zero(dom)?"vertex":depth>0n?"deep":clearance===0n?"face":"fractional";
+      return {p,d,col:c,dom,kind,depth,clearance,n:this.content(p,d)};
+    }
+    bounds(d){
+      if(this.boundsCache.has(d))return this.boundsCache.get(d);
+      const {marks,rank,a0}=this.data;
+      if(!this.level)return marks.map(()=>[0n,0n]);
+      if(this.type==="A1"){
+        let lo=0n,hi=d+1n;
+        while(hi-lo>1n){const m=(lo+hi)/2n;if(this.column([m]).top<=d)lo=m;else hi=m;}
+        return [[-this.a[1]-lo,lo]];
+      }
+      // Every grade up to d is bounded in finite root order by the longest
+      // finite Weyl translate of Λ_fin + d*(-α₀)_fin and that weight itself.
+      const top=marks.map(m=>m*d),bottom=top.slice();
+      while(true){
+        const h=this.labels(bottom).slice(1),j=h.findIndex(x=>x>0n);
+        if(j<0)break;
+        bottom[j]-=a0*h[j];
+      }
+      let bounds=top.map((x,i)=>[bottom[i],x]);
+      // Tighten manageable boxes to the envelope of all actual rows up to d.
+      // This avoids flagging empty corners of G₂ (or C₂) as a clipped diagram.
+      if(bounds.reduce((s,[u,v])=>s*(v-u+1n),1n)<=2400n){
+        const tight=marks.map(()=>[null,null]);
+        const visit=p=>{
+          const c=this.column(p);if(!c||c.top>d)return;
+          p.forEach((v,j)=>{const a=tight[j];if(a[0]===null||v<a[0])a[0]=v;if(a[1]===null||v>a[1])a[1]=v;});
+        };
+        for(let i=bottom[0];i<=top[0];i++){
+          if(rank===1)visit([i]);
+          else for(let j=bottom[1];j<=top[1];j++)visit([i,j]);
+        }
+        if(tight[0][0]!==null)bounds=tight;
+      }
+      if(this.boundsCache.size>100)this.boundsCache.clear();
+      this.boundsCache.set(d,bounds);return bounds;
+    }
+    simpleMove(w,i,sign){
+      const p=w.p.slice();let d=w.d;
+      if(i===0){d-=sign;for(let j=0;j<p.length;j++)p[j]-=sign*this.data.marks[j];}
+      else p[i-1]+=sign*this.data.a0;
+      return this.at(p,d);
+    }
+    known(w){
+      return w.kind==="vertex"||(this.data.rank===1&&w.dom[0]===0n)?1n:null;
+    }
+    prepare(weights){
+      const upper=this.a.map(()=>0n);
+      for(const w of weights)if(this.known(w)===null)w.dom.forEach((x,i)=>{upper[i]=max(upper[i],x);});
+      if(zero(upper)||(this.table&&this.table.covers(upper)))return true;
+      const next=characterTable(this,upper);
+      if(next)this.table=next;
+      return Boolean(next);
+    }
+    mult(w){
+      const known=this.known(w);
+      if(known!==null)return known;
+      return this.table&&this.table.covers(w.dom)?this.table.value(w.dom):null;
+    }
+  }
+
+  // Signed Weyl orbit of a strictly dominant weight, truncated componentwise.
+  // Along reduced paths the differences λ-wλ increase in positive root order.
+  function alternant(B,highest,U){
+    const origin=U.map(()=>0),terms=[{shift:origin,sign:1n}],seen=new Set([key(origin)]);
+    for(let n=0;n<terms.length;n++){
+      const {shift,sign}=terms[n],v=shift.map(BigInt);
+      for(let i=0;i<U.length;i++){
+        const step=highest[i]-inner(B[i],v);
+        if(step<=0n||step>BigInt(U[i]-shift[i]))continue;
+        const next=shift.slice();next[i]+=Number(step);
+        const id=key(next);if(seen.has(id))continue;
+        seen.add(id);terms.push({shift:next,sign:-sign});
+      }
+    }
+    return terms;
+  }
+
+  // Coefficient division of A(Λ+ρ)/A(ρ) in the positive root cone. The
+  // denominator identity incorporates all twisted imaginary multiplicities.
+  function characterTable(model,upper){
+    const size=upper.reduce((n,x)=>n*(x+1n),1n);
+    if(size>160000n)return null;
+    const U=upper.map(Number),B=model.data.B;
+    const dims=[U[0]+1,U[1]+1,(U[2]||0)+1];
+    const stride=[dims[1]*dims[2],dims[2],1];
+    const idx=v=>v.reduce((n,x,i)=>n+x*stride[i],0);
+    const denominator=alternant(B,model.a.map(()=>1n),U).slice(1);
+    const work=denominator.reduce((n,t)=>n+t.shift.reduce((s,x,i)=>s*(U[i]-x+1),1),0);
+    if(work>5500000)return null;
+    const coeff=Array(Number(size)).fill(0n);
+    for(const {shift,sign} of alternant(B,model.a.map(x=>x+1n),U))coeff[idx(shift)]=sign;
+    const terms=denominator.map(t=>({x:t.shift[0],y:t.shift[1],z:t.shift[2]||0,jump:idx(t.shift),sign:t.sign}));
+    for(let i=0;i<dims[0];i++){
+      const slab=terms.filter(t=>t.x<=i);
+      for(let j=0;j<dims[1];j++){
+        const row=slab.filter(t=>t.y<=j);
+        for(let k=0,u=i*stride[0]+j*stride[1];k<dims[2];k++,u++){
+          let v=coeff[u];
+          for(const t of row)if(t.z<=k)v+=t.sign<0n?coeff[u-t.jump]:-coeff[u-t.jump];
+          coeff[u]=v;
+        }
+      }
+    }
+    return {covers:v=>v.every((x,i)=>x<=upper[i]),value:v=>coeff[idx(v.map(Number))]};
+  }
+  return {Model,types,description,min,max,sum,key,equal,floorDiv,ceilDiv,mod,gcd};
+})();
+// Orthographic projection of a metric finite root plane and the affine degree.
+// The null root has no Euclidean length; layerSpacing is a drawing convention.
+const AffineWeightSpace = (() => {
+  "use strict";
+  const layerSpacing=1.4, rad=Math.PI/180;
+  const initialCamera=()=>({yaw:18,tilt:19});
+
+  function mount({surface, width, view, selected, model, camera, showStrings, showValues,
+      svg, glyph, highlight, hull, idOf, nameOf, formatRational, onTurn, onSelect, onCaption}) {
+    const {a0,project,neighbours,name}=model.data, unit=Number(a0), dz=layerSpacing/unit;
+    const height=Math.round(Math.max(335,Math.min(515,width*.78)));
+    surface.setAttribute("viewBox","0 0 "+width+" "+height);
+    surface.setAttribute("data-orbit","");
+    surface.setAttribute("aria-label","Rotatable "+name+" weight diagram");
+    surface.style.height=height+"px";
+    surface.onclick=null;
+    replaceContents(surface);
+    svg("title",{},name+" weights by grade",surface);
+    svg("desc",{},"Each horizontal plane is a finite weight diagram. Increasing grade descends in the negative delta direction. Drag or use the azimuth and tilt controls. Tap a point to inspect it.",surface);
+    const layerGroup=svg("g",{},null,surface), markGroup=svg("g",{},null,surface);
+    const overlay=svg("g",{"pointer-events":"none"},null,surface);
+    const rankLabel=(x,y,content,anchor="middle",parent=overlay)=>svg("text",{x,y,"text-anchor":anchor},content,parent);
+    const lo=view.window.map(b=>b[0]);
+    // Subtract the exact window origins before converting anything to floating point.
+    const points=view.points.map(w=>{
+      const p=Number(w.p[0]-lo[0]),q=Number(w.p[1]-lo[1]);
+      const [x,y]=project(p/unit,q/unit);
+      return {w,x,y,z:-dz*Number(w.d-view.from)};
+    });
+    const layers=Array.from({length:Number(view.d-view.from)+1},()=>[]);
+    const columns=new Map(), byId=new Map();
+    for(const point of points){
+      layers[Number(point.w.d-view.from)].push(point);
+      const key=point.w.p.join(",");
+      if(!columns.has(key))columns.set(key,[]);
+      columns.get(key).push(point);
+      byId.set(idOf(point.w),point);
+    }
+    const current=selected?byId.get(idOf(selected)):null;
+    const currentColumn=current?columns.get(current.w.p.join(",")):[];
+    const edges=[];
+    if(current){
+      const layer=layers[Number(current.w.d-view.from)];
+      for(const a of layer){
+        const [p,q]=a.w.p;
+        for(const [i,j] of neighbours){
+          const b=byId.get([p+i,q+j,current.w.d].join(","));
+          if(b)edges.push([a,b]);
+        }
+      }
+    }
+    const faces=[];
+    if(!view.cropped)for(const layer of layers){
+      if(layer.length<2)continue;
+      const active=Boolean(current && layer[0].w.d===current.w.d);
+      const path=svg("path",{class:"aw-outline",fill:"none",opacity:active?.95:.62,
+        "data-grade-outline":String(layer[0].w.d)},null,layerGroup);
+      faces.push({path,rim:hull(layer)});
+    }
+    const grid=svg("path",{class:"aw-guide",fill:"none","data-finite-grid":""},null,layerGroup);
+    const columnLines=[];
+    if(showStrings)for(const col of columns.values())
+      if(col!==currentColumn && col.length>1)columnLines.push([col[0],col[col.length-1]]);
+    const strings=svg("path",{class:"aw-guide",fill:"none",opacity:.85,"data-delta-lines":""},null,layerGroup);
+    const track=svg("path",{class:"aw-track",fill:"none","data-selected-string":""},null,layerGroup);
+    let xlo=Infinity,xhi=-Infinity,ylo=Infinity,yhi=-Infinity;
+    for(const p of points){xlo=Math.min(xlo,p.x);xhi=Math.max(xhi,p.x);ylo=Math.min(ylo,p.y);yhi=Math.max(yhi,p.y);}
+    const midX=points.length?(xlo+xhi)/2:0,midY=points.length?(ylo+yhi)/2:0;
+    const halfHeight=dz*(layers.length-1)/2;
+    let radius=0;
+    for(const p of points){
+      p.x-=midX;p.y-=midY;p.z+=halfHeight;
+      radius=Math.max(radius,Math.hypot(p.x,p.y));
+    }
+    const margin={left:16,right:width<410?45:65,top:20,bottom:53};
+    const fieldWidth=width-margin.left-margin.right,fieldHeight=height-margin.top-margin.bottom;
+    const ox=margin.left+fieldWidth/2,oy=margin.top+fieldHeight/2;
+    // Fixed across rotations, so a turn preserves the displayed scale.
+    const scale=Math.min(105,fieldWidth/(2*radius+.52),fieldHeight/(2*Math.hypot(radius,halfHeight)+.5));
+    const dot=Math.max(2.2,Math.min(5.2,scale*.16));
+    for(const p of points){
+      p.mark=svg("g",{class:"aw-selectable","data-point":idOf(p.w),"data-kind":p.w.kind,
+        "data-tooltip":nameOf(p.w)+" · "+WeightMath.description[p.w.kind]},null,markGroup);
+      glyph(p.mark,p.w,0,0,dot);
+    }
+    const ring=current?highlight(overlay,0,0,dot):null;
+    const values=[];
+    if(showValues && current){
+      for(const p of [current,...currentColumn.filter(p=>p!==current)]){
+        const m=model.mult(p.w);
+        if(m!==null && String(m).length<=12){
+          const tag=svg("text",{"text-anchor":"start",class:"aw-value-label","data-string-value":String(p.w.d)},String(m),overlay);
+          values.push({p,tag});
+        }
+      }
+    }
+    const top=byId.get("0,0,0");
+    const topLabel=top?svg("text",{"text-anchor":"end",class:"aw-value-label"},"Λ",overlay):null;
+    const rulerX=width-margin.right+9;
+    const ruler=svg("path",{class:"aw-outline",fill:"none","data-grade-ruler":""},null,overlay);
+    const smallTicks=layers.map((_,j)=>{
+      const d=view.from+BigInt(j),shortGrades=String(view.d).length<=5;
+      const label=shortGrades?formatRational(d,a0):(j===0?"0":"+"+formatRational(BigInt(j),a0));
+      return {j,line:svg("line",{class:"aw-outline"},null,overlay),tag:rankLabel(rulerX+6,0,label,"start")};
+    });
+    const rulerTitle=rankLabel(rulerX,0,"−δ");
+    const compass=[{dx:project(1,0)[0],dy:0,name:"α₁"},{dx:project(0,1)[0],dy:project(0,1)[1],name:"α₂"}].map(a=>({...a,
+      path:svg("path",{class:"aw-outline",fill:"none"},null,overlay),tag:rankLabel(0,0,a.name)}));
+    if(!points.length)rankLabel(ox,oy,"No weights in this window");
+    const groupPos=p=>p.sx.toFixed(2)+" "+p.sy.toFixed(2);
+    const translate=p=>"translate("+groupPos(p)+")";
+    const segment=([a,b])=>"M"+groupPos(a)+"L"+groupPos(b);
+    const allSegments=links=>links.map(segment).join("");
+    const place=(el,x,y)=>{el.setAttribute("x",x);el.setAttribute("y",y);};
+    const visible=(el,show)=>el.setAttribute("display",show?"inline":"none");
+    const putLine=(el,x1,y1,x2,y2)=>{
+      el.setAttribute("x1",x1);el.setAttribute("y1",y1);el.setAttribute("x2",x2);el.setAttribute("y2",y2);
+    };
+    function arrow(x,y,u,v){
+      const len=Math.hypot(u,v);
+      if(len<.5)return "";
+      const a=u/len,b=v/len,tipX=x+u,tipY=y+v;
+      return "M"+x+" "+y+"L"+tipX+" "+tipY+"M"+(tipX-5*a+2*b)+" "+(tipY-5*b-2*a)+"L"+tipX+" "+tipY+"L"+(tipX-5*a-2*b)+" "+(tipY-5*b+2*a);
+    }
+    let order=[],frame=0,disposed=false;
+    function paint(){
+      if(disposed)return;
+      const a=camera.yaw*rad,t=camera.tilt*rad;
+      const ca=Math.cos(a),sa=Math.sin(a),ct=Math.cos(t),st=Math.sin(t);
+      // right, screen-up and front are an orthonormal camera frame.
+      for(const p of points){
+        const near=sa*p.x-ca*p.y;
+        p.sx=ox+scale*(ca*p.x+sa*p.y);
+        p.sy=oy+scale*(st*near-ct*p.z);
+        p.front=ct*near+st*p.z;
+        p.mark.setAttribute("transform",translate(p));
+      }
+      const sorted=points.slice().sort((p,q)=>p.front-q.front);
+      if(order.length!==sorted.length || sorted.some((p,i)=>p!==order[i]))
+        replaceContents(markGroup,...sorted.map(p=>p.mark));
+      order=sorted;
+      for(const {path,rim} of faces){
+        path.setAttribute("d","M"+rim.map(groupPos).join("L")+(rim.length>2?"Z":""));
+      }
+      grid.setAttribute("d",allSegments(edges));
+      strings.setAttribute("d",allSegments(columnLines));
+      track.setAttribute("d",currentColumn.length>1?segment([currentColumn[0],currentColumn[currentColumn.length-1]]):"");
+      if(ring)ring.setAttribute("transform",translate(current));
+      const occupied=[];
+      for(const {p,tag} of values){
+        const y=p.sy-4, widthNeeded=8*tag.textContent.length;
+        const fits=!occupied.some(v=>Math.abs(v-y)<16) && widthNeeded<fieldWidth*.7;
+        visible(tag,fits);
+        if(fits){
+          const left=p.sx+dot+7+widthNeeded>width-margin.right;
+          tag.setAttribute("text-anchor",left?"end":"start");
+          place(tag,p.sx+(left?-1:1)*(dot+7),y);occupied.push(y);
+        }
+      }
+      if(topLabel)place(topLabel,top.sx-dot-6,top.sy-5);
+      const firstY=oy-scale*ct*halfHeight,lastY=oy+scale*ct*halfHeight;
+      const step=scale*dz*ct,endOn=Math.abs(ct)<1e-10;
+      let lastTick=-Infinity;
+      for(const {j,line,tag} of smallTicks){
+        const y=firstY+step*j,show=!endOn && y-lastTick>=16;
+        visible(line,show);visible(tag,show);
+        if(show){putLine(line,rulerX-3,y,rulerX+3,y);place(tag,rulerX+7,y+4);lastTick=y;}
+      }
+      ruler.setAttribute("d",endOn?"":arrow(rulerX,firstY-5,0,lastY-firstY+22));
+      rulerTitle.textContent=endOn?(st>0?"⊗ −δ":"⊙ −δ"):"−δ";
+      place(rulerTitle,rulerX,endOn?oy:Math.max(14,firstY-11));
+      const cx=42,cy=height-26,tips=[];
+      for(const axis of compass){
+        const ux=ca*axis.dx+sa*axis.dy,vy=st*(sa*axis.dx-ca*axis.dy);
+        const compassScale=20/Math.max(1,...compass.map(v=>Math.hypot(v.dx,v.dy)));
+        const u=compassScale*ux,v=compassScale*vy,len=Math.hypot(u,v);
+        axis.path.setAttribute("d",arrow(cx,cy,u,v));
+        let lx=cx+u+(len>4?8*u/len:0),ly=cy+v+(len>4?6*v/len:-9)+4;
+        if(tips.some(([x,y])=>Math.hypot(lx-x,ly-y)<17))ly+=ly<cy?-10:10;
+        tips.push([lx,ly]);place(axis.tag,lx,ly);
+      }
+      const gradeOffset=String(view.d).length>5?" Ruler relative to "+formatRational(view.from,a0)+"δ.":"";
+      const hint=endOn?" Looking along δ superimposes weights of the same finite part.":" Dashed segments join weights on the selected δ-string.";
+      const geometryNote=(view.cropped?"Finite root coordinates are cropped.":"Outlines trace individual grade slices.")+hint+gradeOffset;
+      surface.setAttribute("data-export-caption",model.level===0n?"The level-zero module consists of its highest weight.":geometryNote);
+      onCaption((!points.length?"Change the finite window centre.":model.level===0n?"The level-zero module consists of its highest weight.":"Drag to rotate. Tap a weight to inspect it."+hint)+gradeOffset);
+    }
+    function refresh(){
+      if(disposed||frame)return;
+      if(typeof requestAnimationFrame!=="function"){paint();return;}
+      frame=requestAnimationFrame(()=>{frame=0;paint();});
+    }
+    function flush(){
+      if(frame){cancelAnimationFrame(frame);frame=0;}
+      paint();
+    }
+    function pick(e){
+      const rect=surface.getBoundingClientRect();
+      const x=(e.clientX-rect.left)*width/rect.width,y=(e.clientY-rect.top)*height/rect.height;
+      const reach=e.pointerType==="touch"?23:16;
+      let winner=null,best=reach*reach;
+      // When two marks project to the same pixel, select the front one.
+      for(let i=order.length-1;i>=0;i--){
+        const p=order[i],dist=(p.sx-x)**2+(p.sy-y)**2;
+        if(dist<best-.0001){winner=p;best=dist;}
+      }
+      if(winner)onSelect(winner.w);
+    }
+    let drag=null;
+    function release(){
+      const id=drag?.id;
+      drag=null;surface.removeAttribute("data-dragging");
+      if(id!==undefined && surface.hasPointerCapture?.(id))surface.releasePointerCapture(id);
+    }
+    surface.onpointerdown=e=>{
+      if(e.isPrimary===false||e.button!==0||drag)return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:camera.yaw,tilt:camera.tilt,moved:false};
+      surface.setPointerCapture?.(e.pointerId);
+    };
+    function move(e) {
+      if(!drag||drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.moved && Math.hypot(dx,dy)<4)return;
+      drag.moved=true;
+      surface.setAttribute("data-dragging","");
+      onTurn(drag.yaw-250*dx/width,drag.tilt+185*dy/height);
+      e.preventDefault();
+    }
+    surface.onpointermove=move;
+    surface.onpointerup=e=>{
+      if(!drag||drag.id!==e.pointerId)return;
+      move(e);
+      const tapped=!drag.moved;
+      release();
+      if(tapped){if(frame)flush();pick(e);}
+    };
+    surface.onpointercancel=surface.onlostpointercapture=e=>{if(drag&&drag.id===e.pointerId)release();};
+    paint();
+    return {refresh,flush,dispose(){
+      disposed=true;if(frame)cancelAnimationFrame(frame);
+      release();surface.removeAttribute("data-orbit");surface.removeAttribute("data-export-caption");
+      surface.onpointerdown=surface.onpointermove=surface.onpointerup=null;
+      surface.onpointercancel=surface.onlostpointercapture=null;
+    }};
+  }
+  return {initialCamera,mount};
+})();
+(() => {
+  "use strict";
+  const root=document.getElementById("affine-weight-atlas");
+  if (!root) return;
+  const {Model,types,description,min,max,key,equal,gcd,mod,ceilDiv,floorDiv}=WeightMath;
+  const ui=Object.fromEntries([...root.querySelectorAll("[data-ui]")].map(el=>[el.dataset.ui,el]));
+  const indexText=["₀","₁","₂"], zeroList=r=>Array(r).fill(0n);
+  const symbol={vertex:"◆",face:"○",fractional:"△",deep:"●"};
+  const ink={vertex:"var(--viz-series-1)",face:"var(--viz-series-2)",fractional:"var(--viz-series-3)",deep:"var(--muted-foreground)"};
+  function initialState(type){
+    const rank=types[type].rank;
+    const a=rank===1?[1n,0n]:[1n,0n,0n];
+    const p=zeroList(rank);
+    let grade=rank===1?6n:type==="A2"?3n:type==="T4"?4n:2n;
+    let d=1n;
+    if(type==="A1"){a[0]=2n;p[0]=-1n;}
+    if(type==="T2"||type==="T4")d=2n;
+    return {type,a,p,d,grade,centre:zeroList(rank),coord:"finite",labels:rank===2,twos:rank===2,
+      space:"stack",lastStack:grade,camera:AffineWeightSpace.initialCamera(),allStrings:true};
+  }
+  const sessions={};
+  let state, model, view, selected, timer, spacePlot=null, drawnWidth=0, pendingResize=0;
+
+  const text=(el,s)=>{el.textContent=String(s);};
+  function element(tag,content,attrs={}) {
+    const el=document.createElement(tag);
+    if (content!==null) text(el,content);
+    for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+    return el;
+  }
+  function svg(tag,attrs={},content=null,parent=null) {
+    const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+    for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+    if (content!==null) text(el,content);
+    if (parent) parent.append(el);
+    return el;
+  }
+  function button(label,aria,click,disabled=false) {
+    const b=element("button",label,{type:"button",class:"btn","aria-label":aria});
+    b.disabled=disabled;
+    b.addEventListener("click",click);
+    return b;
+  }
+  function highestName(a) {
+    return a.map((n,i)=>n===0n?"":(n===1n?"":String(n))+"Λ"+indexText[i]).filter(Boolean).join(" + ")||"0";
+  }
+  function expression(initial,coefficients,names,denominator=1n) {
+    let s=initial;
+    coefficients.forEach((v,i)=>{
+      if (!v) return;
+      const a=v<0n?-v:v;
+      const coeff=fraction(a,denominator);
+      s+=(v<0n?" − ":" + ")+(a===denominator?"":coeff.includes("/")?"("+coeff+")":coeff)+names[i];
+    });
+    return s;
+  }
+  const weightName=w=>expression("Λ",[...w.p,-w.d],w.p.map((_,i)=>"α"+indexText[i+1]).concat("δ"),model.data.a0);
+  const tuple=xs=>"("+xs.join(", ")+")";
+  const displayN=n=>String(n).replace(/^-/,"−");
+  const gradeNow=()=>model.level===0n?0n:state.grade;
+  const inSpace=()=>model.data.rank===2 && state.space==="stack";
+  const plotId=w=>key([...w.p,w.d]);
+  const distance=(a,b)=>a<b?b-a:a-b;
+  function fraction(num,den){
+    const divisor=gcd(num,den);num/=divisor;den/=divisor;
+    return den===1n?String(num):num+"/"+den;
+  }
+  const fin=v=>fraction(v,model.data.a0).replace(/^-/,"−");
+  function rootData(){
+    const t=model.data,table=document.getElementById("aw-cartan");
+    const tr=values=>{const row=element("tr",null);for(const [tag,value] of values)row.append(element(tag,value));return row;};
+    replaceContents(table,tr([["th",""],...model.a.map((_,i)=>["th","α"+indexText[i]])]));
+    t.A.forEach((v,i)=>table.append(tr([["th","h"+indexText[i]],...v.map(x=>["td",displayN(x)])])));
+    const lines=document.getElementById("aw-root-lines");
+    const delta=expression("",t.full,t.full.map((_,i)=>"α"+indexText[i])).replace(/^ \+ /,"");
+    const level=expression("",t.comarks,t.full.map((_,i)=>"m"+indexText[i])).replace(/^ \+ /,"");
+    replaceContents(lines,element("div","Finite type "+t.finite+" · δ = "+delta),
+      element("div","Level = "+level+" for Λ = Σ mᵢΛᵢ"),
+      element("div","Marks "+tuple(t.full)+" · comarks "+tuple(t.comarks)));
+    text(document.getElementById("aw-root-remark"),t.remark);
+  }
+  function setType(type) {
+    clearTimeout(timer);
+    if (!sessions[type])sessions[type]=initialState(type);
+    state=sessions[type];
+    model=new Model(type,state.a);
+    ui.type.value=type;
+    ui.a0.value=state.a[0];ui.a1.value=state.a[1];ui.a2.value=state.a[2]??0n;
+    ui.a2wrap.hidden=model.data.rank===1;ui["coord-wrap"].hidden=model.data.rank!==1;
+    ui["pan1wrap"].hidden=model.data.rank===1;ui["fractional-key"].hidden=model.data.full.every(x=>x===1n);
+    ui.coords.value=state.coord;ui.labels.checked=state.labels;ui.twos.checked=state.twos;rootData();
+    syncView();
+    clearErrors();syncGrade();syncPan();render();
+  }
+  function syncAngles() {
+    const {yaw,tilt}=state.camera;
+    ui.yaw.value=Math.round(yaw);ui.tilt.value=Math.round(tilt);
+    text(ui["yaw-value"],Math.round(yaw)+"°");text(ui["tilt-value"],Math.round(tilt)+"°");
+    ui.yaw.setAttribute("aria-valuetext",Math.round(yaw)+" degrees");
+    ui.tilt.setAttribute("aria-valuetext",Math.round(tilt)+" degrees");
+  }
+  function turn(yaw,tilt){
+    if(!inSpace())return;
+    state.camera.yaw=(yaw>=0 && yaw<=360)?yaw:((yaw%360)+360)%360;
+    state.camera.tilt=Math.min(90,Math.max(-90,tilt));
+    syncAngles();spacePlot?.refresh();
+  }
+  function syncView(){
+    ui["space-wrap"].hidden=model.data.rank!==2;
+    ui.camera.hidden=!inSpace();
+    text(ui["grade-label"],(model.data.rank===1||inSpace()?"Last grade":"Slice grade")+(model.data.a0>1n?" n₀":""));
+    text(ui["label-name"],inSpace()?"String multiplicities":"Label multiplicities");
+    if(model.data.rank===2){
+      ui["space-view"].value=state.space;ui["all-strings"].checked=state.allStrings;syncAngles();
+    }
+  }
+  function syncGrade() {
+    ui.grade.value=gradeNow();ui.grade.disabled=model.level===0n;
+    ui.prev.disabled=gradeNow()===0n;ui.next.disabled=model.level===0n;
+  }
+  function syncPan() {ui.pan0.value=fraction(state.centre[0],model.data.a0);ui.pan1.value=fraction(state.centre[1]??0n,model.data.a0);}
+  function clearErrors() {
+    ui.error.hidden=true;
+    root.querySelectorAll("[aria-invalid]").forEach(el=>el.removeAttribute("aria-invalid"));
+  }
+  function val(el,signed=false) {
+    const s=el.value.trim().replace(/^−/,"-");
+    if (!(signed?/^[+-]?\d+$/:/^\+?\d+$/).test(s)) {
+      el.setAttribute("aria-invalid","true");throw new RangeError(signed?"Enter whole numbers for the window centre.":"Highest-weight coefficients and grades must be nonnegative integers.");
+    }
+    return BigInt(s);
+  }
+  function panValue(el){
+    const a0=model.data.a0,s=el.value.trim().replace(/^−/,"-");
+    if(/^[+-]?\d+$/.test(s))return BigInt(s)*a0;
+    if(a0===2n){
+      const frac=s.match(/^([+-]?\d+)\/2$/);
+      if(frac)return BigInt(frac[1]);
+      const half=s.match(/^([+-]?)(\d*)\.5$/);
+      if(half)return (half[1]==="-"?-1n:1n)*(2n*BigInt(half[2]||"0")+1n);
+    }
+    el.setAttribute("aria-invalid","true");
+    throw new RangeError(a0===2n?"Window centres accept integers and halves, such as −1/2.":"Enter whole numbers for the window centre.");
+  }
+  function readInputs() {
+    clearErrors();
+    try {
+      const a=[val(ui.a0),val(ui.a1)];
+      if (model.data.rank===2) a.push(val(ui.a2));
+      const grade=ui.grade.disabled?state.grade:val(ui.grade);
+      const c=ui.window.hidden?state.centre:[panValue(ui.pan0)];
+      if (!ui.window.hidden && model.data.rank===2) c.push(panValue(ui.pan1));
+      if (!equal(a,state.a)) {
+        state.a=a;model=new Model(state.type,a);
+        state.centre=zeroList(model.data.rank);syncPan();
+      } else state.centre=c;
+      state.grade=grade;
+      syncGrade();render();
+    } catch(e) {
+      ui.error.hidden=false;text(ui.error,e.message);
+    }
+  }
+  function setGrade(d) {
+    clearTimeout(timer);readInputs();
+    if (!ui.error.hidden) return;
+    state.grade=max(0n,d);syncGrade();render();
+  }
+  function crop(bounds,centre,cap) {
+    const [lo,hi]=bounds, size=BigInt(cap);
+    if (hi-lo+1n<=size) return [lo,hi];
+    const first=max(lo,min(centre-size/2n,hi-size+1n));
+    return [first,first+size-1n];
+  }
+  function currentView(width) {
+    const r=model.data.rank, d=gradeNow();
+    const from=max(0n,d-(r===1?12n:inSpace()?5n:0n));
+    const bounds=model.bounds(d);
+    const sliceCap=width>=570?23:width>=420?17:13;
+    const cap=r===1 ? (width>=570?39:width>=420?29:19) : inSpace()?Math.min(sliceCap,15):sliceCap;
+    const window=bounds.map((b,i)=>crop(b,state.centre[i],(cap-1)*Number(model.data.a0)+1));
+    const cropped=window.some((w,i)=>!equal(w,bounds[i]));
+    const points=[];
+    for (let p=window[0][0];p<=window[0][1];p++) {
+      if (r===1) {
+        for (let g=from;g<=d;g++) {const w=model.at([p],g);if (w) points.push(w);}
+      } else {
+        for (let q=window[1][0];q<=window[1][1];q++){
+          const col=model.column([p,q]);
+          if(!col)continue;
+          for(let g=max(from,col.top);g<=d;g++){
+            const w=model.at([p,q],g);if(w)points.push(w);
+          }
+        }
+      }
+    }
+    points.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.p[0]<b.p[0]?-1:a.p[0]>b.p[0]?1:(a.p[1]||0n)<(b.p[1]||0n)?-1:(a.p[1]||0n)>(b.p[1]||0n)?1:0);
+    return {d,from,points,window,cropped,byId:new Map(points.map(w=>[plotId(w),w]))};
+  }
+  function nearest(points,p,d) {
+    let best=null, score=null;
+    for (const w of points) {
+      const pd=w.p.reduce((s,v,i)=>s+distance(v,p[i]),0n), dd=distance(w.d,d);
+      const metric=[pd,dd];
+      if (!score || pd<score[0] || (pd===score[0] && dd<score[1])) {best=w;score=metric;}
+    }
+    return best;
+  }
+  function choose(w) {
+    if (!w) return;
+    state.p=w.p.slice();state.d=w.d;
+    if (w.d<view.from || w.d>view.d) state.grade=w.d;
+    if (w.p.some((x,i)=>x<view.window[i][0]||x>view.window[i][1])) {
+      state.centre=w.p.slice();syncPan();
+    }
+    syncGrade();render();
+  }
+  function makePick() {
+    const opts=document.createDocumentFragment();
+    for (const w of view.points) {
+      const label="n₀ = "+w.d+"   ·   p = "+fin(w.p[0])+(w.p.length===2?"   ·   q = "+fin(w.p[1]):"");
+      opts.append(element("option",label,{value:plotId(w)}));
+    }
+    replaceContents(ui.pick,opts);ui.pick.disabled=!selected;
+    if (selected) ui.pick.value=plotId(selected);
+  }
+  function details() {
+    const w=selected;
+    ui["moves-wrap"].hidden=!w;replaceContents(ui.values);replaceContents(ui.moves);replaceContents(ui.string);
+    if (!w) {text(ui.expression,"No weight in this window");text(ui.kind,"");return;}
+    const h=model.labels(w.p);
+    text(ui.expression,weightName(w));text(ui.kind,symbol[w.kind]+"  "+description[w.kind]+(h.every(v=>v>=0n)?" · dominant":""));
+    const m=model.mult(w);
+    const marks=model.data.full;
+    const topCoeffs=w.dom.map((v,i)=>-(v-w.depth*marks[i]));
+    const topName=expression("Λ",topCoeffs,marks.map((_,i)=>"α"+indexText[i]));
+    const rows=[
+      ["Grade n₀",w.d],
+      ["Simple-root content",tuple(w.n)],
+      ["Affine Dynkin labels",tuple(h)],
+      ["Multiplicity",m===null?"Calculation limit":m],
+      ["δ-depth",w.depth],
+      ["Up to hull (in δ)",fraction(w.clearance,model.den)],
+      ["Dominant string top",topName],
+      ["Defect",model.defect(w)]
+    ];
+    for (const [k,v] of rows) ui.values.append(element("dt",k),element("dd",v));
+    for (let i=0;i<model.a.length;i++) {
+      const pair=element("span",null,{class:"aw-move-pair"});
+      for (const s of [1n,-1n]) {
+        const dest=model.simpleMove(w,i,s);
+        const sign=s>0n?"+":"−";
+        pair.append(button(sign+"α"+indexText[i],(s>0n?"Add ":"Subtract ")+"simple root "+i,()=>choose(dest),!dest));
+      }
+      ui.moves.append(pair);
+    }
+    const top=w.col.top;
+    const step=model.data.a0;
+    const grades=model.level===0n?[0n]:[top,top+step,top+2n*step,w.d-step,w.d,w.d+step].filter(g=>g>=top);
+    const distinct=[...new Set(grades)].sort((a,b)=>a<b?-1:a>b?1:0);
+    let last=null;
+    for (const g of distinct) {
+      if (last!==null&&g>last+step) ui.string.append(element("span","…",{"aria-label":"Intermediate grades omitted"}));
+      const b=button((g===top?"Top · ":"")+g,"Select grade "+g+" on this delta string",()=>choose(model.at(w.p,g)));
+      b.setAttribute("aria-pressed",String(g===w.d));ui.string.append(b);last=g;
+    }
+  }
+  function render() {
+    const width=Math.max(260,Math.round(ui.view.getBoundingClientRect().width)||600);
+    drawnWidth=width;
+    view=currentView(width);
+    selected=nearest(view.points,state.p,state.d);
+    if (selected) {state.p=selected.p.slice();state.d=selected.d;}
+    const gradePoints=selected?view.points.filter(w=>w.d===selected.d):[];
+    const labelled=inSpace() && selected?view.points.filter(w=>equal(w.p,selected.p)):view.points;
+    const desired=state.twos||(!inSpace()&&state.labels)?view.points:
+      state.labels?[...gradePoints,...labelled]:gradePoints;
+    const allRequested=model.prepare(desired);
+    if(!allRequested && selected){
+      if(state.labels)model.prepare(labelled);
+      if(model.mult(selected)===null)model.prepare([selected]);
+    }
+    const allLabels=state.labels && labelled.every(w=>model.mult(w)!==null);
+    const missingRings=state.twos && view.points.some(w=>model.mult(w)===null);
+    ui["ring-note"].hidden=!missingRings;
+    if(missingRings)text(ui["ring-note"],"Rings are shown where multiplicity 2 has been computed.");
+    let total=0n,known=true;
+    for(const w of gradePoints){const count=model.mult(w);if(count===null){known=false;break;}total+=count;}
+    const summary=selected?"Grade "+selected.d+" · "+gradePoints.length+(view.cropped?" visible":"")+
+      (gradePoints.length===1?" weight":" weights")+(known?(view.cropped?" · visible dimension ":" · dimension ")+total:""):"";
+    text(ui["slice-summary"],summary);
+    const rank=model.data.rank;
+    text(ui.module,model.data.name+"  ·  L("+highestName(model.a)+")");
+    const span=view.from===view.d?"Grade "+view.d:"Grades "+view.from+"–"+view.d;
+    const extent=view.cropped?"cropped window":inSpace() && view.from<view.d?"complete slices":rank===2?"complete slice":"complete rows";
+    text(ui.scope,"Level "+model.level+" · "+span+" · "+view.points.length+" "+(view.points.length===1?"weight":"weights")+" · "+extent+(model.data.a0>1n?" · 2 grades per δ":""));
+    ui.window.hidden=!view.cropped;
+    if (view.cropped) text(ui["window-status"],view.window.map(([x,y],i)=>(i?"q":"p")+" = "+fin(x)+" … "+fin(y)).join("  ·  "));
+    makePick();details();
+    drawDiagram(width,allLabels);
+  }
+
+  function convexHull(points) {
+    if (points.length<3) return points;
+    const s=points.slice().sort((a,b)=>a.x-b.x||a.y-b.y);
+    const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+    function chain(q) {
+      const out=[];
+      for (const p of q) {while(out.length>=2&&cross(out[out.length-2],out[out.length-1],p)<=1e-7)out.pop();out.push(p);}
+      return out;
+    }
+    return chain(s).slice(0,-1).concat(chain(s.slice().reverse()).slice(0,-1));
+  }
+  function highlight(group,x,y,t){
+    const r=t+6,l=Math.max(2,r*.46);
+    const corner=(a,b)=>"M"+(a*(r-l))+" "+(b*r)+"H"+(a*r)+"V"+(b*(r-l));
+    return svg("path",{d:corner(-1,-1)+corner(-1,1)+corner(1,-1)+corner(1,1),
+      transform:"translate("+x+" "+y+")",class:"aw-active","data-selected-marker":""},null,group);
+  }
+  function glyph(group,weight,x,y,t) {
+    const colour=ink[weight.kind], multiplicity=model.mult(weight);
+    svg("title",{},weightName(weight)+" · "+description[weight.kind]+(multiplicity===null?"":" · multiplicity "+multiplicity),group);
+    if(state.twos && multiplicity===2n)
+      svg("circle",{cx:x,cy:y,r:t+2.7,class:"aw-double","data-multiplicity-two":""},null,group);
+    if(weight.kind==="vertex")
+      svg("path",{d:"M"+x+" "+(y-t-1)+"l"+(t+1)+" "+(t+1)+"l-"+(t+1)+" "+(t+1)+"l-"+(t+1)+" -"+(t+1)+"Z",fill:colour},null,group);
+    else if(weight.kind==="fractional")
+      svg("path",{d:"M"+x+" "+(y-t-1)+"L"+(x+t+1)+" "+(y+t)+"L"+(x-t-1)+" "+(y+t)+"Z",fill:"var(--background)",stroke:colour,"stroke-width":1.8},null,group);
+    else svg("circle",{cx:x,cy:y,r:weight.kind==="deep"?t*.74:t,fill:weight.kind==="face"?"var(--background)":colour,stroke:colour,"stroke-width":weight.kind==="face"?1.8:.6},null,group);
+  }
+  function drawDiagram(width,allLabels) {
+    const s=ui.svg, r=model.data.rank;
+    if(spacePlot){spacePlot.dispose();spacePlot=null;}
+    if(inSpace()){
+      ui["label-note"].hidden=!state.labels||allLabels;
+      if(!ui["label-note"].hidden)text(ui["label-note"],"Some multiplicities on this δ-string exceed the calculation limit.");
+      spacePlot=AffineWeightSpace.mount({surface:s,width,view,selected,model,camera:state.camera,
+        showStrings:state.allStrings,showValues:state.labels,svg,glyph,highlight,hull:convexHull,idOf:plotId,nameOf:weightName,formatRational:fraction,
+        onTurn:turn,onSelect:w=>{if(ui.error.hidden)choose(w);},onCaption:caption=>text(ui.caption,caption)});
+      return;
+    }
+    s.setAttribute("aria-label","Affine weight diagram");
+    const height=Math.round(Math.max(265,Math.min(420,width*(r===1?.59:.65))));
+    s.setAttribute("viewBox","0 0 "+width+" "+height);s.style.height=height+"px";
+    replaceContents(s);
+    svg("title",{},types[state.type].name+" weight diagram",s);
+    svg("desc",{},"Select a dot or use the plotted-weight list to inspect its content, multiplicity and delta depth.",s);
+    const id="aw-plot-clip";
+    const defs=svg("defs",{},null,s),clip=svg("clipPath",{id},null,defs);
+    const m=r===1?{l:52,r:18,t:18,b:44}:{l:19,r:20,t:20,b:36};
+    const W=width-m.l-m.r,H=height-m.t-m.b;
+    svg("rect",{x:m.l,y:m.t,width:W,height:H},null,clip);
+    const geometry=svg("g",{"clip-path":"url(#"+id+")"},null,s);
+    const segment=(x1,y1,x2,y2,cls,par=geometry)=>svg("line",{x1,y1,x2,y2,class:cls},null,par);
+    const label=(x,y,t,anchor="middle",cls="",par=s)=>svg("text",{x,y,"text-anchor":anchor,class:cls},t,par);
+    const offsets=[],lo=view.window[0][0],hi=view.window[0][1];
+    const finite=r===1&&state.coord==="finite";
+    const locations=[];
+    let gridSpacing=0, caption="";
+    if (r===1 && view.points.length) {
+      const a0=model.data.a0,mark=model.data.marks[0],unit=Number(a0);
+      const origin=lo-mod(lo-mark*view.from,a0);
+      const raw=(p,d)=>finite?[p,d]:[d,(Number(mark)*d-p)/unit];
+      const virtual=view.points.map(w=>raw(Number(w.p[0]-origin),Number(w.d-view.from)));
+      const xmin=finite?Number(lo-origin):0, xmax=finite?Number(hi-origin):Number(view.d-view.from);
+      const ymin=finite?0:Math.min(...virtual.map(v=>v[1])),ymax=finite?Number(view.d-view.from):Math.max(...virtual.map(v=>v[1]));
+      const dx=W/(xmax-xmin+1.25),dy=H/(ymax-ymin+1);
+      gridSpacing=Math.min(dx,dy);
+      const X=x=>m.l+(x-xmin+.625)*dx, Y=y=>m.t+(y-ymin+.5)*dy;
+      const coord=(p,d)=>{const [x,y]=raw(p,d);return [X(x),Y(y)];};
+      const xbase=finite?origin:view.from,ybase=finite?view.from:(mark*view.from-origin)/a0;
+      const xname=finite?"p":"n₀",yname=finite?"d":"n₁";
+      function ticks(minimum,maximum,base,space,isX,name) {
+        const shifted=String(base).length>6;
+        if (shifted) offsets.push(name+" ticks relative to "+(finite&&isX?fin(base):displayN(base)));
+        const stride=Math.max(1,Math.ceil((isX?46:25)/space));
+        const targetBase=shifted?0n:base;
+        for(let k=minimum;k<=maximum;k++) {
+          if ((BigInt(k)+targetBase)%BigInt(stride)!==0n && minimum!==maximum) continue;
+          const tick=targetBase+BigInt(k);
+          const value=finite&&isX?fin(tick):displayN(tick);
+          if(isX) {segment(X(k),m.t,X(k),m.t+H,"aw-guide");label(X(k),m.t+H+17,value);}
+          else {segment(m.l,Y(k),m.l+W,Y(k),"aw-guide");label(m.l-7,Y(k)+4,value,"end");}
+        }
+      }
+      ticks(xmin,xmax,xbase,dx,true,xname);ticks(ymin,ymax,ybase,dy,false,yname);
+      svg("rect",{x:m.l,y:m.t,width:W,height:H,"data-chart-frame":"",class:"aw-guide"},null,geometry);
+      const xt=label(m.l+W/2,height-5,finite?"Finite root coordinate p":"Content n₀","middle","axis-title");
+      xt.setAttribute("data-axis","x");
+      const yt=label(12,m.t+H/2,finite?"Grade n₀":"Content n₁","middle","axis-title");
+      yt.setAttribute("data-axis","y");yt.setAttribute("transform","rotate(-90 12 "+(m.t+H/2)+")");
+      if (model.level>0n) {
+        for(let p=lo-1n;p<=hi;p++) {
+          const a=model.column([p]).top,b=model.column([p+1n]).top;
+          const low=max(view.from,min(a,b)), high=min(view.d,max(a,b));
+          if(low>high)continue;
+          let e1,e2;const rel=Number(p-origin);
+          if(a===b) {e1=coord(rel,Number(a-view.from));e2=coord(rel+1,Number(a-view.from));}
+          else {
+            const at=g=>coord(rel+Number((g-a)*1000000n/(b-a))/1000000,Number(g-view.from));
+            e1=at(low);e2=at(high);
+          }
+          segment(...e1,...e2,"aw-outline");
+        }
+        if(selected) {
+          const p=Number(selected.p[0]-origin);
+          const top=selected.col.top,first=top+a0*max(0n,ceilDiv(view.from-top,a0)),last=top+a0*floorDiv(view.d-top,a0);
+          segment(...coord(p,Number(first-view.from)),...coord(p,Number(last-view.from)),"aw-track");
+        }
+      }
+      for (let i=0;i<virtual.length;i++) locations.push({w:view.points[i],x:X(virtual[i][0]),y:Y(virtual[i][1])});
+      caption=finite?(a0===1n?"μ = Λ + pα₁ − n₀δ. ":"μ = Λ + pα₁ − (n₀/2)δ. ")+"The dashed line follows the selected δ-string.":"μ = Λ − n₀α₀ − n₁α₁. The dashed diagonal follows the selected δ-string.";
+    } else if (r===2 && view.points.length) {
+      const qlo=view.window[1][0],a0=model.data.a0,unit=Number(a0);
+      const project=(p,q)=>{const [x,y]=model.data.project(p/unit,q/unit);return [x,-y];};
+      const pts=view.points.map(w=>project(Number(w.p[0]-lo),Number(w.p[1]-qlo)));
+      const xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1]);
+      const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+      const scale=Math.min(W/(x1-x0+1.35),H/(y1-y0+1.1),105);
+      gridSpacing=scale;
+      const move=(x,y)=>[m.l+W/2+(x-(x0+x1)/2)*scale,m.t+H/2+(y-(y0+y1)/2)*scale];
+      for(let i=0;i<pts.length;i++){const [x,y]=move(...pts[i]);locations.push({x,y,w:view.points[i]});}
+      const pointsByFinite=new Map(locations.map(z=>[key(z.w.p),z]));
+      for(const a of locations) for(const [dp,dq] of model.data.neighbours) {
+        const p=[a.w.p[0]+dp,a.w.p[1]+dq];
+        const b=pointsByFinite.get(key(p));if(b) segment(a.x,a.y,b.x,b.y,"aw-guide");
+      }
+      if(!view.cropped&&locations.length>1) {
+        const hull=convexHull(locations);
+        svg("polygon",{points:hull.map(v=>v.x+","+v.y).join(" "),class:"aw-outline"},null,geometry);
+      }
+      const ax=m.l+20,ay=height-13;
+      const arrow=(u,v,lab,tx,ty)=>{
+        const len=Math.hypot(u,v),x=ax+u,y=ay+v;
+        segment(ax,ay,x,y,"aw-outline",s);
+        svg("path",{d:"M"+(x-5*u/len+2.1*v/len)+" "+(y-5*v/len-2.1*u/len)+"L"+x+" "+y+"L"+(x-5*u/len-2.1*v/len)+" "+(y-5*v/len+2.1*u/len),class:"aw-outline"},null,s);
+        label(x+tx,y+ty,lab,"middle");
+      };
+      const [l1]=model.data.project(1,0),[x2,y2]=model.data.project(0,1);
+      const arm=22/Math.max(l1,Math.hypot(x2,y2));
+      arrow(arm*l1,0,"α₁",11,3);arrow(arm*x2,-arm*y2,"α₂",-3,-4);
+      caption=(a0===1n?"μ = Λ + pα₁ + qα₂ − n₀δ. ":"μ = Λ + pα₁ + qα₂ − (n₀/2)δ. ")+(view.cropped?"The grid shows a window in the finite root plane.":"The outline is the convex hull of this grade slice.");
+    } else {
+      label(width/2,height/2,"No weights in this window");
+      caption="Change the window centre to inspect another part of the weight lattice.";
+    }
+    if(model.level===0n) caption="The level-zero module has a single weight at relative grade zero.";
+    if(offsets.length) caption+=" "+offsets.join(" · ")+".";
+    text(ui.caption,caption);
+    const radius=Math.max(2.1,Math.min(5.3,gridSpacing*.22));
+    let suppressed=false;
+    for (const {w,x,y} of locations) {
+      const g=svg("g",{class:"aw-selectable cursor-interaction","data-point":plotId(w),"data-kind":w.kind,
+        "data-tooltip":weightName(w)+" · "+description[w.kind]},null,geometry);
+      if(w===selected)highlight(g,x,y,radius);
+      glyph(g,w,x,y,radius);
+      if(state.labels) {
+        const v=model.mult(w),str=v===null?"":String(v);
+        if(str && gridSpacing>=16+7*str.length && x+radius+5+str.length*7<m.l+W-1 && y-5>m.t+10)
+          label(x+radius+3,y-4,str,"start","aw-value-label",g);
+        else suppressed=true;
+      }
+    }
+    ui["label-note"].hidden=!state.labels||(!suppressed&&allLabels);
+    if(!ui["label-note"].hidden) text(ui["label-note"],allLabels?"Select a weight to read labels that do not fit at this scale.":"The multiplicity calculation limit applies to this window. Select a weight to evaluate it individually.");
+    s.onclick=ev=>{
+      if(!ui.error.hidden||!locations.length)return;
+      const box=s.getBoundingClientRect(),x=(ev.clientX-box.left)*width/box.width,y=(ev.clientY-box.top)*height/box.height;
+      let nearestPoint=null,best=(ev.pointerType==="touch"?25:19)**2;
+      for(const p of locations){const dist=(p.x-x)**2+(p.y-y)**2;if(dist<=best){nearestPoint=p;best=dist;}}
+      if(nearestPoint) choose(nearestPoint.w);
+    };
+  }
+  ui.type.addEventListener("change",()=>setType(ui.type.value));
+  for(const el of [ui.a0,ui.a1,ui.a2,ui.grade,ui.pan0,ui.pan1]){
+    el.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(readInputs,180);});
+    el.addEventListener("change",()=>{clearTimeout(timer);readInputs();});
+    el.addEventListener("keydown",e=>{if(e.key==="Enter"){clearTimeout(timer);readInputs();}});
+  }
+  ui.prev.addEventListener("click",()=>setGrade(gradeNow()-1n));
+  ui.next.addEventListener("click",()=>setGrade(gradeNow()+1n));
+  ui.coords.addEventListener("change",()=>{state.coord=ui.coords.value;render();});
+  ui["space-view"].addEventListener("change",()=>{
+    if(model.data.rank!==2)return;
+    const next=ui["space-view"].value;
+    if(next===state.space)return;
+    if(next==="slice"){state.lastStack=state.grade;if(selected)state.grade=selected.d;}
+    else if(state.lastStack>=state.grade && state.lastStack-state.grade<=5n)state.grade=state.lastStack;
+    state.space=next;syncView();syncGrade();render();
+  });
+  ui.yaw.addEventListener("input",()=>turn(Number(ui.yaw.value),state.camera.tilt));
+  ui.tilt.addEventListener("input",()=>turn(state.camera.yaw,Number(ui.tilt.value)));
+  ui["reset-angle"].addEventListener("click",()=>{const c=AffineWeightSpace.initialCamera();turn(c.yaw,c.tilt);});
+  ui["all-strings"].addEventListener("change",()=>{state.allStrings=ui["all-strings"].checked;render();});
+  ui["top-angle"].addEventListener("click",()=>turn(state.camera.yaw,90));
+  ui["side-angle"].addEventListener("click",()=>turn(state.camera.yaw,0));
+  ui.twos.addEventListener("change",()=>{state.twos=ui.twos.checked;render();});
+  ui.labels.addEventListener("change",()=>{state.labels=ui.labels.checked;render();});
+  ui.pick.addEventListener("change",()=>choose(view.byId.get(ui.pick.value)));
+  root.addEventListener("aw-export-view",()=>{
+    const width=Math.max(260,Math.round(ui.view.getBoundingClientRect().width)||600);
+    if(width!==drawnWidth){cancelAnimationFrame(pendingResize);render();}
+    spacePlot?.flush();
+  });
+  setType("C2");
+  if(typeof ResizeObserver!=="undefined") new ResizeObserver(()=>{
+    const width=Math.max(260,Math.round(ui.view.getBoundingClientRect().width));
+    if(width!==drawnWidth){cancelAnimationFrame(pendingResize);pendingResize=requestAnimationFrame(render);}
+  }).observe(ui.view);
+})();
+
+})();
+</script>
+<script>
+(() => {
+  "use strict";
+  const root=document.getElementById("affine-weight-atlas");
+  const control=document.getElementById("aw-save-svg");
+  const ns="http://www.w3.org/2000/svg";
+  const palette={"--foreground":"#202d36","--background":"#ffffff","--muted-foreground":"#53646c",
+    "--border":"#d8dedf","--viz-series-1":"#176a79","--viz-series-2":"#a85919","--viz-series-3":"#7247a3"};
+  const lineStyles={
+    "aw-guide":{stroke:palette["--border"],"stroke-width":1,fill:"none"},
+    "aw-outline":{stroke:palette["--muted-foreground"],"stroke-width":1.5,fill:"none"},
+    "aw-track":{stroke:palette["--viz-series-1"],"stroke-width":1.2,"stroke-dasharray":"4 4",fill:"none"},
+    "aw-selection":{stroke:palette["--foreground"],"stroke-width":1.4,fill:"none"},
+    "aw-double":{stroke:palette["--foreground"],"stroke-width":1.15,fill:"none"},
+    "aw-active":{stroke:palette["--foreground"],"stroke-width":1.55,fill:"none"},
+    "aw-value-label":{"paint-order":"stroke",stroke:"#ffffff","stroke-width":3.5,"stroke-linejoin":"round"}
+  };
+  function attr(el,props){Object.entries(props).forEach(([k,v])=>el.setAttribute(k,v));return el;}
+  function node(tag,props={},value=""){const el=attr(document.createElementNS(ns,tag),props);el.textContent=value;return el;}
+  function wrap(line,limit){
+    const rows=[];
+    while(line.length>limit){
+      let cut=line.lastIndexOf(" ",limit);
+      if(cut<Math.floor(limit/2))cut=limit;
+      rows.push(line.slice(0,cut).trim());line=line.slice(cut).trimStart();
+    }
+    if(line)rows.push(line);
+    return rows;
+  }
+  function build() {
+    root.dispatchEvent(new Event("aw-export-view"));
+    const source=root.querySelector('[data-ui="svg"]'), plot=source.cloneNode(true);
+    const [,,pw,ph]=source.getAttribute("viewBox").split(" ").map(Number);
+    const width=Math.max(320,pw+32);
+    const read=k=>root.querySelector('[data-ui="'+k+'"]').textContent;
+    const type=root.querySelector('[data-ui="type"]');
+    const headings=wrap(read("module"),Math.floor((width-36)/12));
+    const is3D=source.getAttribute("data-orbit")!==null;
+    const angles=is3D?" · azimuth "+read("yaw-value")+" · tilt "+read("tilt-value"):"";
+    const subhead=wrap(read("scope")+angles,Math.floor((width-36)/8));
+    const showRings=root.querySelector('[data-ui="twos"]').checked;
+    const captionText=(source.getAttribute("data-export-caption")||read("caption"))+(showRings?"  Rings mark weights of known multiplicity 2.":"");
+    const caption=wrap(captionText,Math.floor((width-36)/8));
+    const kindKeys=!root.querySelector('[data-ui="fractional-key"]').hidden?["vertex","face","fractional","deep"]:["vertex","face","deep"];
+    const txt={vertex:"Extremal",face:"Maximal on a face",fractional:"Interior maximal",deep:"Positive δ-depth"};
+    const char={vertex:"◆",face:"○",fractional:"△",deep:"●"};
+    const colours={vertex:"--viz-series-1",face:"--viz-series-2",fractional:"--viz-series-3",deep:"--muted-foreground"};
+    const headerHeight=18+26*headings.length+20*subhead.length;
+    const legend=[];
+    let legendX=16,legendY=0;
+    for(const k of kindKeys){
+      const size=30+7*txt[k].length;
+      if(legendX>16 && legendX+size>width-12){legendX=16;legendY+=22;}
+      legend.push({k,x:legendX,y:legendY});legendX+=size;
+    }
+    const height=headerHeight+ph+legendY+42+caption.length*18;
+    const outer=node("svg",{viewBox:"0 0 "+width+" "+height,width,height,role:"img",
+      "font-family":"DejaVu Sans, Arial, sans-serif",fill:palette["--foreground"]});
+    outer.append(node("title",{},headings.join(" ")),node("desc",{},subhead.join(" ")+". "+captionText+
+      " Selected weight "+read("expression")+". "+read("kind")+"."),node("rect",{width,height,fill:"#ffffff"}));
+    let y=28;
+    headings.forEach(line=>{outer.append(node("text",{x:16,y,"font-family":"Georgia, serif","font-size":21},line));y+=26;});
+    subhead.forEach(line=>{outer.append(node("text",{x:16,y:y-3,"font-size":13},line));y+=20;});
+    plot.removeAttribute("style");plot.removeAttribute("class");
+    for(const a of [...plot.attributes])if(a.name.startsWith("data-"))plot.removeAttribute(a.name);
+    attr(plot,{x:(width-pw)/2,y:headerHeight,width:pw,height:ph,"font-size":12});
+    for (const el of plot.querySelectorAll("*")){
+      for(const c of el.classList) if(lineStyles[c])attr(el,lineStyles[c]);
+      for(const a of ["fill","stroke"]){
+        const value=el.getAttribute(a), m=value && /^var\((--[\w-]+)\)$/.exec(value);
+        if(m&&palette[m[1]])el.setAttribute(a,palette[m[1]]);
+      }
+      for(const a of [...el.attributes])if(a.name.startsWith("data-")||a.name==="class")el.removeAttribute(a.name);
+    }
+    outer.append(plot);
+    const base=headerHeight+ph+15;
+    for(const {k,x,y} of legend){
+      outer.append(node("text",{x,y:base+y,"font-size":16,fill:palette[colours[k]]},char[k]),
+        node("text",{x:x+18,y:base+y,"font-size":12},txt[k]));
+    }
+    caption.forEach((line,i)=>outer.append(node("text",{x:16,y:base+legendY+24+18*i,"font-size":12},line)));
+    return {outer,type:type.value+(is3D?"-3d":"")};
+  }
+  control.addEventListener("click",()=>{
+    const {outer,type}=build(), xml=new XMLSerializer().serializeToString(outer);
+    const href=URL.createObjectURL(new Blob([xml],{type:"image/svg+xml;charset=utf-8"}));
+    const a=document.createElement("a");a.href=href;a.download="affine-"+type.toLowerCase()+"-grade-"+root.querySelector('[data-ui="grade"]').value+".svg";
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),1000);
+  });
+})();
+</script>
+</body>
+</html>
