@@ -314,7 +314,8 @@ ul.modern-list li::before {
 }
 
 /* --- Language Toggle Button --- */
-.lang-btn {
+.lang-btn,
+.cv-download {
     display: inline-block;
     margin-top: 15px;
     padding: 5px 15px;
@@ -326,10 +327,15 @@ ul.modern-list li::before {
     transition: all 0.2s;
 }
 
-.lang-btn:hover {
+.lang-btn:hover,
+.cv-download:hover {
     background-color: var(--primary);
     color: #fff;
     text-decoration: none;
+}
+.cv-download:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
 }
 /* --- 神秘气泡按钮 (Mystery Bubble) --- */
 .mystery-bubble {

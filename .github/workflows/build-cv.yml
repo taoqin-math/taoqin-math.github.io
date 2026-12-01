@@ -1,0 +1,65 @@
+name: Build CV
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - research.html
+      - teaching.html
+      - talks.html
+      - cv/**
+      - .github/workflows/build-cv.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: publish-cv
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A manually re-run job should also build the latest website.
+          ref: main
+
+      - name: Install PDF build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-lxml texlive-xetex fonts-linuxlibertine fonts-lmodern
+
+      - name: Generate the CV from the website
+        run: |
+          source_epoch=$(git show -s --format=%ct HEAD)
+          export SOURCE_DATE_EPOCH="$source_epoch" FORCE_SOURCE_DATE=1
+          /usr/bin/python3 cv/generate.py --root . --output "$RUNNER_TEMP/Tao-Qin-CV.tex"
+          cd "$RUNNER_TEMP"
+          for pass in 1 2; do
+            xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error Tao-Qin-CV.tex
+          done
+
+      - name: Publish the PDF
+        run: |
+          source_commit=$(git rev-parse HEAD)
+          git fetch --no-tags --depth=1 origin '+refs/heads/*:refs/remotes/origin/*'
+          if ! git diff --quiet HEAD origin/main -- index.html research.html teaching.html talks.html cv .github/workflows/build-cv.yml; then
+            echo "Newer CV inputs are already on main. Their build will publish the PDF."
+            exit 0
+          fi
+          if git show-ref --verify --quiet refs/remotes/origin/cv-pdf; then
+            git switch --detach origin/cv-pdf
+          else
+            git switch --orphan cv-pdf
+          fi
+          cp "$RUNNER_TEMP/Tao-Qin-CV.pdf" .
+          git add -- Tao-Qin-CV.pdf
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Build CV from $source_commit"
+          git push origin HEAD:refs/heads/cv-pdf

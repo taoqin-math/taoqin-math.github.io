@@ -1,0 +1,56 @@
+% Formatting only. The generator supplies the name, contacts and section contents.
+\documentclass[letterpaper,11pt]{article}
+\usepackage[left=1in,right=1in,top=.75in,bottom=.75in]{geometry}
+\usepackage{fontspec}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tabularx,booktabs}
+\usepackage[unicode,colorlinks=true,linkcolor=MidnightBlue,urlcolor=MidnightBlue]{hyperref}
+\defaultfontfeatures{Ligatures=TeX}
+\IfFontExistsTF{Linux Libertine O}
+  {\setmainfont{Linux Libertine O}}
+  {\setmainfont[BoldFont={Linux Libertine G Bold}]{Linux Libertine G}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\renewcommand{\baselinestretch}{1.04}
+\raggedbottom
+
+\newcommand{\cvheading}[3]{%
+  \hypersetup{pdfauthor={#1},pdftitle={Curriculum Vitae — #1},pdfsubject={Updated %%DATE%%}}%
+  {\centering
+    {\LARGE\bfseries #1}\par\vspace{.2em}
+    #2\par\vspace{.3em}
+    #3\par}%
+  \vspace{.4em}}
+\newcommand{\cvsection}[1]{%
+  \par\addvspace{.75em}{\large\bfseries #1\par}
+  \nobreak\vspace{.10em}\hrule height .4pt\nobreak\vspace{.32em}}
+\newcommand{\dotsep}{\quad\textbar\quad}
+\newcommand{\detail}[1]{{\small #1}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+
+% Hanging indents give long items and multiple-page lists natural line breaks.
+\newcommand{\cvbullet}[1]{%
+  \par\begingroup\raggedright\noindent
+  \hangindent=1.35em\hangafter=1
+  \makebox[1.35em][l]{\hspace{.25em}\textbullet}#1\par
+  \endgroup\vspace{.18em}}
+\newcommand{\paperentry}[1]{\cvbullet{#1}}
+\newcommand{\talk}[3]{\cvbullet{\textbf{#2}. \detail{#3}\enspace\mbox{\small(#1)}}}
+\newcommand{\rowentry}[2]{\cvbullet{#2\enspace\mbox{\small(#1)}}}
+\newcommand{\degree}[2]{\par\noindent\textbf{#1}\enspace #2\par\vspace{.15em}}
+
+\begin{document}
+%%PROFILE%%
+
+%%RESEARCH%%
+
+%%TEACHING%%
+
+% Start talks on a fresh page when the preceding sections fill most of a page.
+\par\ifdim\pagetotal>.68\textheight\newpage\fi
+\fontsize{10.8}{12.25}\selectfont
+%%TALKS%%
+
+%%VISITS%%
+\end{document}
