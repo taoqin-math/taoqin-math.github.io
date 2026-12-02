@@ -157,7 +157,7 @@ def profile(home, research, research_lists, base):
     return "\n".join(result)
 
 
-def research_section(research, groups, base):
+def research_section(research, base):
     journals, preprints = [], []
     for card in by_class(research, "paper-card"):
         title = command("textbf", tex(field(card, "paper-title")))
@@ -195,14 +195,7 @@ def research_section(research, groups, base):
                 content.append(tex(sentence))
         target = journals if journal is not None else preprints
         target.append(command("paperentry", " ".join(content)))
-    projects = []
-    for li in groups.get("current projects", []):
-        title = command("textbf", tex(field(li, "list-header"))) + "."
-        credit = field(li, "list-details").rstrip(".")
-        projects.append(command("paperentry", title + (" " + tex(credit) + "." if credit else "")))
-    parts = [section("Journal Articles", journals), section("Preprints", preprints),
-             section("Work in Preparation", projects)]
-    return "\n".join(parts)
+    return "\n".join([section("Journal Articles", journals), section("Preprints", preprints)])
 
 
 def teaching_section(page, groups, base):
@@ -296,7 +289,7 @@ def build(root, as_of):
     groups = lists(research)
     talk_part, visit_part = activity_sections(talks, base)
     values = {"PROFILE": profile(home, research, groups, base),
-              "RESEARCH": research_section(research, groups, base),
+              "RESEARCH": research_section(research, base),
               "TEACHING": teaching_section(teaching, groups, base), "TALKS": talk_part,
               "VISITS": visit_part, "DATE": f"{as_of.day} {as_of:%B %Y}"}
     template = (HERE / "template.tex").read_text(encoding="utf-8")
