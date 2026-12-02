@@ -198,39 +198,69 @@ def research_section(research, base):
     return "\n".join([section("Journal Articles", journals), section("Preprints", preprints)])
 
 
+def teaching_period(cell):
+    if cell is None:
+        return ""
+    # Keep the site's line breaks between terms and preserve any inline markup's text.
+    lines = [""]
+    for node in cell.xpath("node()"):
+        if isinstance(node, str):
+            lines[-1] += node
+        elif node.tag == "br":
+            lines.append("")
+        else:
+            lines[-1] += node.text_content()
+    terms = [flat(line) for line in lines if flat(line)]
+    groups = []
+    for term in terms:
+        semester = re.fullmatch(r"(\d{4}) Semester ([12]|1\s*&\s*2)", term)
+        if semester:
+            year, number = semester.groups()
+            label = "both semesters" if "&" in number else "Semester " + number
+            if groups and groups[-1][0] == label:
+                groups[-1][1].append(year)
+            else:
+                groups.append((label, [year]))
+        else:
+            term = re.sub(r"^(\d{4}) (Spring|Summer|Autumn|Fall|Winter)$", r"\2 \1", term)
+            groups.append(("", [term]))
+    phrases = []
+    for label, years in groups:
+        when = years[0] if len(years) == 1 else ", ".join(years[:-1]) + " and " + years[-1]
+        if not label:
+            phrases.append(when)
+        elif len(terms) == 1 and label != "both semesters":
+            phrases.append(f"{label}, {when}")
+        else:
+            phrases.append(f"{label} in {when}")
+    return ", ".join(phrases)
+
+
 def teaching_section(page, groups, base):
     roles = []
     for table in page.xpath("//main//table"):
         head = table.xpath("preceding-sibling::h3[1]")
         if not head:
             continue
-        role = re.sub(r"^(.+) \(([^()]+)\)$", r"\1, \2", text(head[0]))
-        if roles:
-            roles.append(r"\teachingdivider")
-        roles.append(command("textbf", tex(role)) + r"\par\nobreak")
-        cols = [text(cell) for cell in table.xpath("./thead/tr/th")]
-        rows = table.xpath("./tbody/tr")
-        if len(rows) == 1 and len(cols) == 2:
-            roles.append(", ".join(tex(text(cell)) for cell in rows[0].findall("./td")) + r".\par")
-            continue
-        roles.append(r"{\setlength{\tabcolsep}{0pt}\begin{tabularx}{\linewidth}{@{}X" +
-                     r"@{\hspace{1em}}l" * (len(cols) - 1) + r"@{}}")
-        roles.append(" & ".join(r"{\small\itshape " + tex(c) + "}" for c in cols) + r"\\\midrule[.3pt]")
-        for tr in rows:
-            cells = []
-            for cell in tr.findall("./td"):
-                for br in cell.findall(".//br"):
-                    br.tail = ", " + (br.tail or "")
-                val = text(cell)
-                val = re.sub(r"(\d{4}) Semester (\d)(?: & (\d))?",
-                             lambda m: m[1] + " S" + m[2] + (", S" + m[3] if m[3] else ""), val)
-                if cell.get("data-label") == "Code":
-                    val = val.upper()
-                cells.append(tex(val))
-            if len(cells) != len(cols):
-                raise ValueError("Teaching table columns do not match header")
-            roles.append(" & ".join(cells) + r"\\")
-        roles.append(r"\end{tabularx}}\par")
+        headings = [text(th).casefold() for th in table.xpath("./thead/tr/th")]
+        courses = []
+        for row in table.xpath("./tbody/tr"):
+            cells = row.findall("td")
+            fields = dict(zip(headings, cells))
+            fields.update((td.get("data-label").casefold(), td) for td in cells if td.get("data-label"))
+            course = text(fields.get("course"))
+            if not course:
+                continue
+            if course == "ODE (Ordinary Differential Equations)":
+                course = "Ordinary Differential Equations"
+            period = teaching_period(fields.get("period"))
+            courses.append(tex(course + (" — " + period if period else "")) + r"\par")
+        if courses:
+            role = re.sub(r"^(.+) \(([^()]+)\)$", r"\1, \2", text(head[0]))
+            if roles:
+                roles.append(r"\medskip")
+            roles.append(command("textbf", tex(role)) + r"\par\nobreak")
+            roles.extend(courses)
     service = [rich(x, base) + r"\par" for x in groups.get("academic service", [])]
     return section("Teaching", roles) + "\n" + section("Academic Service", service)
 
@@ -291,7 +321,8 @@ def build(root, as_of):
     values = {"PROFILE": profile(home, research, groups, base),
               "RESEARCH": research_section(research, base),
               "TEACHING": teaching_section(teaching, groups, base), "TALKS": talk_part,
-              "VISITS": visit_part, "DATE": f"{as_of.day} {as_of:%B %Y}"}
+              "VISITS": visit_part, "WEBSITE": link(base, tex(urlsplit(base).netloc), base),
+              "DATE": f"{as_of.day} {as_of:%B %Y}"}
     template = (HERE / "template.tex").read_text(encoding="utf-8")
     return re.sub(r"%%([A-Z]+)%%", lambda m: values[m[1]], template)
 
